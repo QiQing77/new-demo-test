@@ -1,0 +1,1228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>行业场景图谱</title>
+<meta name="description" content="行业场景图谱：行业 → 客群 × 环节 → 场景 → 细分场景 → 关联产品，三级下钻可视化">
+<!--
+  设计假设 / Assumptions（先写下来，改这里最省事）
+  1. 层级取自两份源表：行业 → 客群 → 环节大类·核心环节 → 场景 → 细分场景 → 关联产品
+  2. 矩阵方向按用户口述：行 = 客群，列 = 核心环节；同一环节名跨多个环节大类时，列眉补写大类
+  3. 产品名做了归一：场景表写法（如「号码认证（一键登录）」）→ RM 产品名录正式名（「号码认证」）
+     四态：名录产品 / 子能力（有据可查）/ 待确认（推测，UI 明示）/ 未收录（名录暂无，保留原写法）
+  4. 住建源表为空 → 呈现为「待补充」占位，不编造内容
+  5. 源文件为脱敏版，无品牌 logo / 产品图资产，因此不使用任何图形占位或图标 emoji
+-->
+<style>
+:root{
+  --paper:#F2F0EA;
+  --surface:#FCFBF7;
+  --surface-2:#F7F4EE;
+  --ink:#16150F;
+  --ink-2:#4B4639;
+  --ink-3:#8B8474;
+  --line:#E0DACD;
+  --line-2:#CBC3B1;
+  --accent:#A5382A;
+  --accent-bg:#F7EAE6;
+  --shadow:0 1px 2px rgba(22,21,15,.05), 0 18px 44px -20px rgba(22,21,15,.28);
+  --serif:"Songti SC","STSong","Source Han Serif SC","Noto Serif SC",Georgia,serif;
+  --sans:"PingFang SC","Hiragino Sans GB","Source Han Sans SC","Microsoft YaHei",system-ui,sans-serif;
+  --mono:"SF Mono",ui-monospace,Menlo,"Roboto Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{background:var(--paper);color:var(--ink);font:14px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:none;cursor:pointer}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--accent-bg)}
+
+/* ---------- 顶栏 ---------- */
+.topbar{
+  position:sticky;top:0;z-index:60;display:flex;align-items:center;gap:28px;
+  height:58px;padding:0 26px;background:rgba(242,240,234,.88);
+  backdrop-filter:saturate(1.5) blur(14px);border-bottom:1px solid var(--line);
+}
+.brand{display:flex;align-items:baseline;gap:12px;min-width:200px}
+.brand .mark{font:600 17px/1 var(--serif);letter-spacing:.1em}
+.brand .mark em{font-style:normal;color:var(--accent)}
+.brand .tagline{font:10px var(--mono);color:var(--ink-3);letter-spacing:.1em}
+.tabs{display:flex;gap:2px}
+.tab{display:inline-block;line-height:20px;padding:6px 14px;border-radius:2px;font-size:13px;
+  color:var(--ink-2);cursor:pointer;transition:background .14s,color .14s}
+.tab:hover{background:var(--surface-2)}
+.tab.on{background:var(--ink);color:var(--paper)}
+.spacer{flex:1}
+.searchbox{display:flex;align-items:center;gap:8px;width:232px;height:32px;padding:0 10px;
+  background:var(--surface);border:1px solid var(--line);border-radius:2px;transition:border-color .14s}
+.searchbox:focus-within{border-color:var(--line-2)}
+.searchbox input{flex:1;border:none;outline:none;background:none;font:13px var(--sans);color:var(--ink)}
+.searchbox input::placeholder{color:var(--ink-3)}
+.kbd{font:10px var(--mono);color:var(--ink-3);border:1px solid var(--line-2);padding:1px 4px;border-radius:2px}
+
+.wrap{max-width:1560px;margin:0 auto;padding:0 26px}
+.eyebrow{font:11px var(--mono);letter-spacing:.16em;color:var(--ink-3)}
+
+/* ---------- L0 ---------- */
+.intro{padding:54px 0 30px;max-width:780px}
+.intro h1{font:600 40px/1.25 var(--serif);letter-spacing:.02em;margin:12px 0 14px}
+.intro p{color:var(--ink-2);font-size:14.5px;max-width:640px;line-height:1.85}
+.intro .stats{display:flex;gap:34px;margin-top:28px}
+.stat .n{font:600 26px/1 var(--serif)}
+.stat .l{font:10.5px var(--mono);color:var(--ink-3);letter-spacing:.11em;margin-top:6px}
+
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(266px,1fr));gap:1px;
+  background:var(--line);border:1px solid var(--line)}
+.card{background:var(--surface);padding:22px 20px 18px;position:relative;transition:background .18s;
+  animation:rise .5s cubic-bezier(.2,.7,.2,1) backwards}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.card:hover{background:#fff}
+.card .arrow{position:absolute;right:18px;top:22px;color:var(--ink-3);font-size:15px;transition:transform .2s,color .2s}
+.card:hover .arrow{transform:translateX(4px);color:var(--accent)}
+.card .idx{font:10px var(--mono);color:var(--ink-3);letter-spacing:.12em}
+.card h3{font:600 24px/1.2 var(--serif);margin:9px 0 12px;letter-spacing:.03em}
+.card .meta{display:flex;gap:14px;font:11px var(--mono);color:var(--ink-3)}
+.card .meta b{font-weight:500;color:var(--ink-2)}
+.card .bar{height:2px;background:var(--line);margin:14px 0 12px;position:relative}
+.card .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink);display:block}
+.card .ptags{display:flex;flex-wrap:wrap;gap:4px}
+.ptag{font:10.5px/1.7 var(--sans);color:var(--ink-2);padding:1px 6px;border:1px solid var(--line);border-radius:2px;background:var(--surface-2)}
+.card.empty{cursor:default;background:repeating-linear-gradient(-45deg,transparent 0 7px,rgba(22,21,15,.022) 7px 14px)}
+.card.empty h3{color:var(--ink-3)}
+
+.lg{margin:30px 0 66px;padding:16px 18px;border:1px solid var(--line);background:var(--surface)}
+.lg table{border-collapse:collapse;font-size:12px;color:var(--ink-2)}
+.lg td{padding:4px 20px 4px 0;vertical-align:middle}
+.lg td:first-child{width:88px}
+
+/* ---------- L1 矩阵 ---------- */
+.subbar{position:sticky;top:58px;z-index:50;background:rgba(242,240,234,.9);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.subbar .wrap{display:flex;align-items:center;gap:18px;height:48px}
+.back{font:12px var(--sans);color:var(--ink-2)}
+.back:hover{color:var(--accent)}
+.crumb{font:11.5px var(--mono);color:var(--ink-3);letter-spacing:.06em}
+
+.indhead{padding:34px 0 20px;display:flex;align-items:flex-end;justify-content:space-between;gap:40px;flex-wrap:wrap}
+.indhead h2{font:600 44px/1.1 var(--serif);letter-spacing:.04em}
+.kpis{display:flex;gap:28px}
+.kpi{text-align:right}
+.kpi .n{font:600 22px/1 var(--serif)}
+.kpi .l{font:10.5px var(--mono);color:var(--ink-3);letter-spacing:.11em;margin-top:5px}
+
+.matrixscroll{max-height:calc(100vh - 240px);min-height:400px;overflow:auto;margin-bottom:8px;
+  border:1px solid var(--line);border-top:1px solid var(--ink);background:#fff;
+  -webkit-overflow-scrolling:touch}
+.matrix{display:grid;min-width:max-content}
+.mhead{grid-column:1/-1;position:sticky;top:0;z-index:30}
+.mh-row{display:grid;grid-column:1/-1;grid-template-columns:var(--lh) repeat(var(--nc),minmax(184px,1fr))}
+.mh-corner{position:sticky;left:0;z-index:40;background:var(--paper);
+  border-right:1px solid var(--line-2);border-bottom:1px solid var(--ink);
+  font:10px var(--mono);color:var(--ink-3);letter-spacing:.1em;display:flex;align-items:flex-end;padding:9px 10px}
+.gband{padding:8px 10px 6px;border-right:1px solid var(--line);border-bottom:1px solid var(--ink)}
+.gband span{font:11px var(--mono);letter-spacing:.16em;display:inline-block;padding:2px 7px;border-radius:2px}
+.gband .gtick{display:block;height:2px;margin-top:7px}
+.colhead{border-right:1px solid var(--line);border-bottom:1px solid var(--ink);padding:9px 11px 11px}
+.colhead b{font:600 14.5px/1.35 var(--serif);letter-spacing:.04em;font-weight:600}
+.colhead u{display:block;text-decoration:none;font:10px var(--mono);letter-spacing:.08em;margin-top:4px;opacity:.85}
+.mrow{display:grid;grid-column:1/-1;grid-template-columns:var(--lh) repeat(var(--nc),minmax(184px,1fr))}
+.segcell{position:sticky;left:0;z-index:20;background:var(--surface-2);
+  border-right:1px solid var(--line-2);border-bottom:1px solid var(--line);padding:14px 11px}
+.segcell span{font:600 13px/1.45 var(--sans);letter-spacing:.02em}
+.segcell small{display:block;font:10px var(--mono);color:var(--ink-3);font-weight:400;margin-top:6px}
+.seglink{display:block}
+.seglink:hover span{color:var(--accent)}
+.seggo{display:block;font-style:normal;font:9.5px var(--mono);color:var(--ink-3);letter-spacing:.06em;
+  margin-top:7px;opacity:0;transition:opacity .15s}
+.segcell:hover .seggo{opacity:1;color:var(--accent)}
+.cell{border-right:1px solid var(--line);border-bottom:1px solid var(--line);padding:12px 11px 15px;
+  background:#fff;transition:background .16s}
+.cell:hover{background:var(--surface)}
+.cell.void{background:var(--surface-2)}
+.cell.void::after{content:"—";color:#DCD5C6;font-size:12px}
+.scene{margin-bottom:14px}
+.scene:last-child{margin-bottom:0}
+.scene .sn{font:600 12.5px/1.45 var(--serif);letter-spacing:.05em;padding-bottom:5px;margin-bottom:7px;
+  border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.scene .sn u{text-decoration:none;font:9.5px var(--mono);color:var(--ink-3)}
+.subs{display:flex;flex-wrap:wrap;gap:4px}
+.sub{display:inline-flex;align-items:center;gap:5px;padding:3px 7px;border-radius:2px;
+  border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font:12px/1.55 var(--sans);
+  transition:border-color .14s,color .14s,background .14s}
+.sub:hover{border-color:var(--ink);color:var(--ink)}
+.sub.on{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+.sub i{width:4px;height:4px;border-radius:50%;background:var(--accent);flex:none}
+.sub i.hollow{background:none;border:1px solid var(--line-2)}
+.sub.nop i{display:none}
+
+/* ---------- 细分场景落地状态（灰=无案例 / 蓝=试点 / 橙=产品暂停新增） ---------- */
+.sub.st-none_case{background:#F0EEE9;border-color:#E2DED4;color:#8A8272}
+.sub.st-none_case i{background:#B3A995}
+.sub.st-pilot{background:#E9EFF7;border-color:#CEDBE9;color:#3D5771}
+.sub.st-pilot i{background:#6E8FAF}
+.sub.st-paused{background:#F9EFE3;border-color:#EAD7C1;color:#8A6432}
+.sub.st-paused i{background:#C08C4E}
+.sub.st-none_case:hover{border-color:#B3A995;color:#6F6656}
+.sub.st-pilot:hover{border-color:#6E8FAF;color:#2F465E}
+.sub.st-paused:hover{border-color:#C08C4E;color:#6F4F26}
+
+.stpill{display:inline-flex;align-items:center;gap:6px;font:10.5px/1.7 var(--sans);padding:2px 9px;
+  border-radius:2px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-2)}
+.stpill i{width:6px;height:6px;border-radius:50%;background:var(--ink-3);flex:none}
+.stpill.s-none_case{background:#F0EEE9;border-color:#E2DED4;color:#7C7464}
+.stpill.s-none_case i{background:#B3A995}
+.stpill.s-pilot{background:#E9EFF7;border-color:#CEDBE9;color:#3D5771}
+.stpill.s-pilot i{background:#6E8FAF}
+.stpill.s-paused{background:#F9EFE3;border-color:#EAD7C1;color:#8A6432}
+.stpill.s-paused i{background:#C08C4E}
+.stpill.s-normal i{background:#7C9A86}
+
+/* ---------- 场景方案档案：五个字段 ---------- */
+.fields{border:1px solid var(--line);background:#fff}
+.frow{display:grid;grid-template-columns:88px 1fr;border-bottom:1px solid var(--line)}
+.frow:last-child{border-bottom:none}
+.frow > b{font:11px/1.6 var(--mono);letter-spacing:.09em;color:var(--ink-2);font-weight:500;
+  padding:13px 10px 13px 14px;background:var(--surface-2);border-right:1px solid var(--line)}
+.frow > div{padding:12px 15px 13px;min-width:0}
+.frow p{font-size:13.5px;line-height:1.86;color:var(--ink-2);text-wrap:pretty}
+.frow p + p{margin-top:9px}
+.frow.todo > div{display:flex;align-items:center;gap:9px;min-height:42px}
+.frow.todo p{font-size:12px;color:var(--ink-3)}
+.coord{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px;
+  font:10.5px var(--mono);color:var(--ink-3);letter-spacing:.04em}
+.coord code{font:10.5px var(--mono);color:var(--ink-2);background:var(--surface-2);
+  border:1px solid var(--line);border-radius:2px;padding:3px 7px;word-break:break-all}
+.coord button{font:10px var(--mono);letter-spacing:.08em;color:var(--ink-3);border:1px solid var(--line);
+  border-radius:2px;padding:3px 8px;background:#fff}
+.coord button:hover{border-color:var(--ink);color:var(--ink)}
+.stbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:0 0 22px}
+.stbar .lb{font:10.5px var(--mono);letter-spacing:.1em;color:var(--ink-3);margin-right:2px}
+/* 蓝图框架图里的细分子场景：按状态着色 */
+.bsub.st-none_case{color:#8A8272}
+.bsub.st-none_case .dot{background:#B3A995}
+.bsub.st-none_case:hover{background:#F4F2ED;border-color:#E2DED4}
+.bsub.st-pilot{color:#3D5771}
+.bsub.st-pilot .dot{background:#6E8FAF}
+.bsub.st-pilot:hover{background:#EFF3F9;border-color:#CEDBE9}
+.bsub.st-paused{color:#8A6432}
+.bsub.st-paused .dot{background:#C08C4E}
+.bsub.st-paused:hover{background:#FBF3E9;border-color:#EAD7C1}
+/* 产品库里的引用场景条目：左侧状态条 */
+.refitem.st-none_case{border-left:2px solid #B3A995}
+.refitem.st-pilot{border-left:2px solid #6E8FAF}
+.refitem.st-paused{border-left:2px solid #C08C4E}
+.refitem.st-normal{border-left:2px solid #7C9A86}
+
+/* ---------- 紧凑视图：按客群自适应列（稀疏矩阵折叠） ---------- */
+.viewbar{display:flex;align-items:center;gap:2px;border:1px solid var(--line);border-radius:2px;padding:3px;background:#fff}
+.viewbtn{font:10.5px var(--mono);letter-spacing:.08em;padding:5px 11px;border-radius:2px;
+  color:var(--ink-3);transition:background .14s,color .14s}
+.viewbtn:hover{color:var(--ink)}
+.viewbtn.on{background:var(--ink);color:var(--paper)}
+.colsbar{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 20px}
+.colchip{font:11.5px/1.6 var(--sans);padding:3px 9px;border:1px solid var(--line);border-radius:2px;
+  background:#fff;color:var(--ink-2)}
+.colchip em{font-style:normal;font:9.5px var(--mono);color:var(--ink-3);margin-left:7px}
+.colchip em.zero{color:#BBAF99}
+.clist{border:1px solid var(--line);border-top:1px solid var(--ink);background:#fff}
+.crow{display:flex;align-items:stretch;border-bottom:1px solid var(--line-2)}
+.crow:last-child{border-bottom:none}
+.cseg{width:170px;flex:none;position:sticky;left:0;z-index:20;background:var(--surface-2);
+  border-right:1px solid var(--line-2);padding:15px 12px 16px}
+.cseg:hover{background:var(--surface)}
+.cseg span{font:600 13px/1.45 var(--sans)}
+.cstat{font:10px var(--mono);color:var(--ink-3);letter-spacing:.06em;margin-top:7px}
+.cdots{display:flex;flex-wrap:wrap;gap:3px;margin-top:10px}
+.cdots i{width:6px;height:6px;border-radius:50%;border:1px solid var(--line-2);display:block}
+.cgo{display:block;font:9.5px var(--mono);color:var(--ink-3);margin-top:9px;opacity:0;transition:opacity .15s}
+.cseg:hover .cgo{opacity:1;color:var(--accent)}
+.clane{flex:1;min-width:0;display:flex;align-items:stretch;background:var(--surface-2)}
+.ccol{flex:1 1 0;min-width:158px;max-width:296px;border-right:1px solid var(--line);
+  background:#fff;display:flex;flex-direction:column}
+.ccol:last-child{border-right:none}
+.ccolhead{padding:11px 12px 12px;border-bottom:1px solid var(--line);background:var(--cbg)}
+.ccolhead b{display:block;font:600 13.5px/1.4 var(--serif);letter-spacing:.04em;color:var(--cc)}
+.ccolhead u{display:block;text-decoration:none;font:9.5px var(--mono);letter-spacing:.1em;color:var(--cc);opacity:.82;margin-top:4px}
+.ccolbody{padding:13px 11px 16px;flex:1}
+.matrixscroll.compact{overflow-x:auto;max-height:none;border:none;background:none;margin-bottom:0}
+.clist{min-width:max-content}
+.cempty{border:1px dashed var(--line-2);padding:40px;text-align:center;color:var(--ink-3);font:12.5px var(--sans);background:var(--surface-2)}
+
+/* ---------- 抽屉 ---------- */
+.scrim{position:fixed;inset:0;background:rgba(22,21,15,.16);z-index:80;opacity:0;pointer-events:none;transition:opacity .24s}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,94vw);background:var(--surface);z-index:90;
+  border-left:1px solid var(--line-2);box-shadow:var(--shadow);transform:translateX(100%);
+  transition:transform .3s cubic-bezier(.22,.7,.2,1);display:flex;flex-direction:column}
+.drawer.on{transform:none}
+.dtop{padding:18px 26px 15px;border-bottom:1px solid var(--line);display:flex;align-items:flex-start;
+  justify-content:space-between;gap:16px;flex:none}
+.dback{font:11.5px var(--mono);color:var(--ink-3);letter-spacing:.08em}
+.dback:hover{color:var(--accent)}
+.breadcrumb{font:11px/1.7 var(--mono);color:var(--ink-3);letter-spacing:.05em;margin-top:9px}
+.breadcrumb i{font-style:normal;color:var(--ink-2)}
+.dclose{width:28px;height:28px;flex:none;display:grid;place-items:center;border:1px solid var(--line);
+  border-radius:2px;color:var(--ink-3);font-size:14px}
+.dclose:hover{border-color:var(--ink);color:var(--ink)}
+.dbody{overflow-y:auto;padding:22px 26px 64px;flex:1}
+.dkicker{font:11px var(--mono);color:var(--ink-3);letter-spacing:.15em;margin-bottom:9px}
+.dtitle{font:600 30px/1.25 var(--serif);letter-spacing:.03em}
+.sect{margin-top:28px}
+.sect > .st{font:11px var(--mono);letter-spacing:.15em;color:var(--ink-3);padding-bottom:8px;
+  border-bottom:1px solid var(--line);margin-bottom:15px;display:flex;justify-content:space-between;align-items:baseline}
+.sect > .st i{font-style:normal;color:var(--ink-3)}
+.plink{display:block;width:100%;text-align:left;padding:14px 16px;margin-bottom:9px;border:1px solid var(--line);
+  border-radius:2px;background:#fff;transition:border-color .16s,box-shadow .16s}
+.plink:hover{border-color:var(--line-2);box-shadow:0 2px 12px -7px rgba(22,21,15,.35)}
+.plink h4{font:600 17.5px/1.35 var(--serif);letter-spacing:.03em;display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.plink .p-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.plink .intro{font-size:13px;color:var(--ink-2);margin-top:10px;line-height:1.75}
+.plink .go{margin-top:11px;font:11px var(--mono);color:var(--accent);letter-spacing:.08em}
+.badge{font:9.5px/1.75 var(--sans);padding:1px 6px;border-radius:2px;letter-spacing:.04em;flex:none}
+.b-direct{background:#E7EDE9;color:#3D5A4C}
+.b-capability{background:#E8EEF3;color:#3F5872}
+.b-guess{background:#F5EBDD;color:#7A5A22}
+.b-unlisted{background:#EFEDE8;color:#857C68;border:1px dashed var(--line-2)}
+.tag{font:10.5px/1.75 var(--sans);color:var(--ink-2);padding:1px 7px;border:1px solid var(--line);border-radius:2px;background:var(--surface-2)}
+.aswritten{font:11px/1.7 var(--mono);color:var(--ink-3);margin-top:9px}
+.aswritten b{font-weight:500;color:var(--ink-2)}
+.unlisted-box{border:1px dashed var(--line-2);border-radius:2px;padding:13px 15px;margin-bottom:9px;background:var(--surface-2)}
+.unlisted-box .nm{font:600 15px/1.45 var(--sans)}
+.unlisted-box p{font:11.5px/1.75 var(--sans);color:var(--ink-3);margin-top:7px}
+.sibling{font-size:13px;line-height:2.1;color:var(--ink-2)}
+.sibling b{color:var(--accent);font-weight:600}
+
+/* ---------- 方案介绍 + 关联产品 chips ---------- */
+.plan{border-left:2px solid var(--ink);padding:2px 0 2px 14px}
+.plan p{font-size:13.5px;line-height:1.85;color:var(--ink-2);margin-bottom:8px;text-wrap:pretty}
+.plan p:last-child{margin-bottom:0}
+.plan.todo{border-left-color:var(--line-2);border-left-style:dashed}
+.plan.todo p{font-size:12.5px;color:var(--ink-3);margin-top:7px;line-height:1.8}
+.plan.todo p b{color:var(--ink-2);font-weight:500;font:11.5px var(--mono)}
+.pbadge{display:inline-block;font:9.5px/1.75 var(--sans);padding:1px 7px;border-radius:2px;
+  background:#EFEDE8;color:#857C68;border:1px dashed var(--line-2)}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.pchip{display:inline-flex;align-items:center;gap:7px;padding:5px 10px;border:1px solid var(--line);
+  border-radius:2px;background:#fff;font:13px/1.5 var(--sans);color:var(--ink);transition:border-color .14s,color .14s}
+.pchip:hover{border-color:var(--ink)}
+.pchip .arr{font:11px var(--mono);color:var(--ink-3)}
+.pchip:hover .arr{color:var(--accent)}
+.pchip.ghost{border-style:dashed;background:var(--surface-2);color:var(--ink-3);cursor:default}
+.chint{font:10.5px var(--mono);color:var(--ink-3);letter-spacing:.06em;margin-top:11px}
+
+/* ---------- 客群蓝图：框架图 + 材料清单 ---------- */
+.seghead{display:flex;align-items:flex-end;justify-content:space-between;gap:30px;flex-wrap:wrap;padding:44px 0 16px}
+.seghead h2{font:600 34px/1.2 var(--serif);letter-spacing:.04em;margin-top:10px}
+.segchips{display:flex;flex-wrap:wrap;gap:6px;padding:14px 0 28px;border-bottom:1px solid var(--line)}
+.segchip{font:12px/1.6 var(--sans);padding:4px 11px;border:1px solid var(--line);border-radius:2px;
+  color:var(--ink-2);background:var(--surface);transition:border-color .14s,background .14s}
+.segchip:hover{border-color:var(--line-2);background:#fff}
+.segchip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.bsect{padding:28px 0 6px}
+.bsect-h{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;font:11px var(--mono);letter-spacing:.13em;
+  color:var(--ink-3);padding-bottom:10px;border-bottom:1px solid var(--line);margin-bottom:20px}
+.bsect-h span{font:600 16px/1.3 var(--serif);letter-spacing:.06em;color:var(--ink)}
+.blanescroll{overflow-x:auto;padding-bottom:14px}
+.blane{display:flex;align-items:stretch;width:max-content}
+.bcol{width:238px;flex:none;border:1px solid var(--line);background:#fff;display:flex;flex-direction:column}
+.bcolhead{padding:11px 12px;border-bottom:1px solid var(--line);background:var(--cbg)}
+.bcolhead b{display:block;font:600 14px/1.35 var(--serif);letter-spacing:.04em;color:var(--cc)}
+.bcolhead u{display:block;text-decoration:none;font:9.5px var(--mono);letter-spacing:.12em;color:var(--cc);opacity:.82;margin-top:4px}
+.bscenes{padding:12px 11px;display:flex;flex-direction:column;gap:14px}
+.bsname{font:600 12.5px/1.45 var(--serif);letter-spacing:.05em;padding-bottom:5px;border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.bsname u{text-decoration:none;font:9.5px var(--mono);color:var(--ink-3)}
+.bsubs{display:flex;flex-direction:column;gap:3px;margin-top:7px}
+.bsub{display:flex;align-items:flex-start;gap:7px;padding:3px 6px;border:1px solid transparent;border-radius:2px;
+  font:12px/1.55 var(--sans);color:var(--ink-2);text-align:left;transition:border-color .14s,background .14s,color .14s}
+.bsub:hover{border-color:var(--line);background:var(--surface);color:var(--ink)}
+.bsub .dot{width:4px;height:4px;border-radius:50%;background:var(--cc);flex:none;margin-top:7px}
+.bjoint{width:26px;flex:none;position:relative}
+.bjoint::after{content:"";position:absolute;top:27px;left:0;right:0;height:1px;background:var(--line-2)}
+
+.matgrp{margin-bottom:24px}
+.mathead{display:flex;align-items:baseline;gap:10px;padding:8px 12px;border:1px solid var(--line);border-bottom:none}
+.mathead b{font:600 14px/1.35 var(--serif);letter-spacing:.04em}
+.mathead u{text-decoration:none;font:9.5px var(--mono);letter-spacing:.12em;color:var(--ink-3)}
+.matscene{border:1px solid var(--line);padding:2px 14px 16px}
+.matscene + .matscene{border-top:none}
+.msname{font:600 12.5px/1.45 var(--serif);letter-spacing:.05em;color:var(--ink-2);
+  padding:12px 0 10px;border-bottom:1px dashed var(--line)}
+.matcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(322px,1fr));gap:14px;margin-top:14px}
+.matcard{border:1px solid var(--line);background:#fff;padding:15px 16px 16px;border-radius:2px}
+.matcard.flash{animation:flash 1.5s ease-out}
+@keyframes flash{0%{background:#F7EAE6;border-color:var(--accent)}100%{background:#fff;border-color:var(--line)}}
+.mchead{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.mchead h5{font:600 16px/1.4 var(--serif);letter-spacing:.03em}
+.mclink{font:10.5px var(--mono);color:var(--ink-3);letter-spacing:.06em;white-space:nowrap}
+.mclink:hover{color:var(--accent)}
+.mcpath{font:10.5px var(--mono);color:var(--ink-3);letter-spacing:.06em;margin:6px 0 13px}
+.matcard .plan{margin-bottom:14px}
+.mcprods{border-top:1px dashed var(--line);padding-top:12px}
+.mcl{display:block;font:10px var(--mono);letter-spacing:.15em;color:var(--ink-3);margin-bottom:9px}
+
+.pd .pdname{font:600 32px/1.2 var(--serif);letter-spacing:.03em}
+.pd .pdnote{font:12px var(--sans);color:var(--ink-3);margin-top:7px}
+.pd .kv{display:grid;grid-template-columns:72px 1fr;gap:9px 14px;margin:18px 0 0;font-size:12.5px}
+.pd .kv dt{font:10.5px var(--mono);color:var(--ink-3);letter-spacing:.1em;padding-top:3px}
+.pd .kv dd{color:var(--ink-2);line-height:1.7}
+.pd .lead{font-size:14.5px;line-height:1.88;color:var(--ink);margin-top:20px}
+.pd ul{margin-top:11px;list-style:none}
+.pd li{font-size:13px;line-height:1.85;color:var(--ink-2);padding-left:15px;position:relative;margin-bottom:8px}
+.pd li::before{content:"";position:absolute;left:0;top:12px;width:7px;height:1px;background:var(--ink-3)}
+.reflist{margin-top:10px}
+.refitem{display:block;padding:9px 0;border-bottom:1px dotted var(--line);transition:padding-left .14s}
+.refitem:hover{padding-left:7px}
+.refitem:hover .rt{color:var(--accent)}
+.refitem .rg{font:10.5px var(--mono);color:var(--ink-3);letter-spacing:.05em}
+.refitem .rt{font-size:13px;margin-top:2px;transition:color .14s}
+
+/* ---------- 产品库 ---------- */
+.libhead{padding:46px 0 24px;display:flex;align-items:flex-end;justify-content:space-between;gap:30px;flex-wrap:wrap}
+.libhead h2{font:600 40px/1.15 var(--serif);letter-spacing:.04em}
+.bizgrp{margin-bottom:46px}
+.bizname{display:flex;align-items:baseline;gap:14px;padding-bottom:9px;border-bottom:1px solid var(--ink);margin-bottom:20px}
+.bizname b{font:600 22px/1 var(--serif);letter-spacing:.06em}
+.bizname span{font:11px var(--mono);color:var(--ink-3);letter-spacing:.11em}
+.famgrp{margin-bottom:24px}
+.famname{font:11px var(--mono);color:var(--ink-3);letter-spacing:.13em;margin-bottom:10px}
+.pcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(304px,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.pcard{background:var(--surface);padding:18px 18px 16px;transition:background .16s}
+.pcard:hover{background:#fff}
+.pcard h4{font:600 19px/1.35 var(--serif);letter-spacing:.03em;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pcard h4 span{font:10.5px var(--sans);color:var(--ink-3)}
+.pcard .intro{font-size:12.5px;line-height:1.8;color:var(--ink-2);margin-top:10px;max-height:71px;overflow:hidden;
+  -webkit-mask-image:linear-gradient(180deg,#000 55%,transparent 100%);
+  mask-image:linear-gradient(180deg,#000 55%,transparent 100%)}
+.pcard .foot{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+.pcard .cov{font:10.5px var(--mono);color:var(--ink-3)}
+.pcard .cov b{font-weight:500;color:var(--accent)}
+
+/* ---------- 搜索 ---------- */
+.smodal{position:fixed;top:0;left:0;right:0;z-index:100;background:var(--surface);
+  border-bottom:1px solid var(--line-2);box-shadow:var(--shadow);transform:translateY(-102%);
+  transition:transform .28s cubic-bezier(.22,.7,.2,1);max-height:84vh;display:flex;flex-direction:column}
+.smodal.on{transform:none}
+.sinput{display:flex;align-items:center;gap:12px;padding:18px 26px;border-bottom:1px solid var(--line)}
+.sinput input{flex:1;border:none;outline:none;background:none;font:22px/1.4 var(--serif);color:var(--ink)}
+.sinput input::placeholder{color:var(--ink-3)}
+.sresults{overflow-y:auto;padding:14px 26px 26px}
+.sgroup{margin-bottom:18px}
+.sgt{font:10.5px var(--mono);letter-spacing:.15em;color:var(--ink-3);margin-bottom:8px}
+.sitem{display:block;padding:9px 12px;border:1px solid transparent;border-radius:2px}
+.sitem:hover{border-color:var(--line);background:var(--surface-2)}
+.sitem .st1{font-size:13.5px}
+.sitem .st2{font:10.5px var(--mono);color:var(--ink-3);margin-top:2px}
+.sitem mark{background:transparent;color:var(--accent);font-weight:600}
+.snada{padding:26px 2px;color:var(--ink-3);font-size:13px}
+
+.foot{padding:26px 0 44px;border-top:1px solid var(--line);color:var(--ink-3);font:11px var(--mono);letter-spacing:.05em}
+.foot .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#D9D2C3;border-radius:6px;border:2px solid var(--paper)}
+::-webkit-scrollbar-thumb:hover{background:#C2B9A6}
+
+@media (max-width:860px){
+  .intro h1{font-size:30px}
+  .indhead h2,.libhead h2{font-size:30px}
+  .brand .tagline{display:none}
+  .searchbox{width:158px}
+  .drawer{width:100vw}
+  .matrixscroll{max-height:calc(100vh - 200px)}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand"><span class="mark">行业场景<em>图谱</em></span><span class="tagline">SCENE × PRODUCT ATLAS</span></div>
+  <nav class="tabs">
+    <a class="tab" data-route="home" href="#/">行业总览</a>
+    <a class="tab" data-route="lib" href="#/lib">产品库</a>
+  </nav>
+  <div class="spacer"></div>
+  <div class="searchbox"><input id="q" placeholder="检索行业 / 场景 / 产品" autocomplete="off"><span class="kbd">⌘K</span></div>
+</header>
+
+<main id="app"></main>
+
+<footer class="foot"><div class="wrap">
+  <span>数据源 · 全行业（15个）场景梳理表-脱敏版 / RM产品介绍</span>
+  <span id="footmeta"></span>
+</div></footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer"></aside>
+
+<div class="smodal" id="smodal">
+  <div class="sinput"><input id="q2" placeholder="输入关键词检索"><span class="kbd">ESC</span></div>
+  <div class="sresults" id="sresults"></div>
+</div>
+
+<script id="DATA" type="application/json">{"meta":{"source1":"全行业（15个）场景梳理表-脱敏版.xlsx","source2":"RM产品介绍.xlsx"},"industries":[{"id":"I00","name":"互联网","segments":["平台类客户","游戏","终端类客户","其他"],"cols":[{"key":"售前","proc":"售前","group":"销售服务"},{"key":"售后","proc":"售后","group":"销售服务"},{"key":"产品设计研发","proc":"产品设计研发","group":"生产管理"},{"key":"协同办公","proc":"协同办公","group":"生产管理"}],"groups":[{"name":"销售服务","cols":["售前","售后"]},{"name":"生产管理","cols":["产品设计研发","协同办公"]}],"matrix":[{"seg":"平台类客户","cells":[[{"name":"用户增长","subs":[{"x":"用户洞察","raw":"可信账号风控（经营分）、行业洞察报告","plan":"","st":"normal","prods":[{"pid":"P07","as":"可信账号风控（经营分）","kind":"direct","reason":"原表标注了能力形态限定词"},{"pid":"P06","as":"行业洞察报告","kind":"direct","reason":""}]},{"x":"用户触达","raw":"消息增值服务（数智5G消消息）（暂停）、个人消息智能体（未备案）","plan":"","st":"none_case","prods":[{"pid":"P23","as":"消息增值服务（数智5G消消息）（暂停）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"引流转化","raw":"号码认证（一键登录）（H5版）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）（H5版）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"权益促领","raw":"IDAAS","plan":"","st":"normal","prods":[{"pid":"P01","as":"IDAAS","kind":"direct","reason":"大小写差异"}]},{"x":"营销风控","raw":"可信账号风控、UAID","plan":"","st":"normal","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""},{"pid":"P05","as":"UAID","kind":"direct","reason":""}]}]},{"name":"支付服务","subs":[{"x":"快捷实名绑卡","raw":"梧桐数盾个人可信数据空间可信助理服务、IDaaS号码通证核验服务","plan":"","st":"normal","prods":[{"pid":null,"as":"梧桐数盾个人可信数据空间可信助理服务","kind":"unlisted","reason":""},{"pid":"P01","as":"IDaaS号码通证核验服务","kind":"capability","reason":"IDaaS 提供通话通证、数字凭证服务"}]},{"x":"支付认证","raw":"本机号码校验、融合认证","plan":"","st":"none_case","prods":[{"pid":"P00","as":"本机号码校验","kind":"capability","reason":"证据：命中该产品的能力描述原文"},{"pid":"P02","as":"融合认证","kind":"guess","reason":"推测归属认证能力族，建议与产品方确认"}]}]}],[{"name":"售后服务","subs":[{"x":"隐私面单","raw":"中间号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]},{"x":"履约服务监管","raw":"实时语音流、AI语音质检","plan":"","st":"none_case","prods":[{"pid":"P19","as":"实时语音流","kind":"capability","reason":"工作号·核心功能：实时语音流、实时转写"}]},{"x":"客服工单回访","raw":"中间号、反诈综合服务解决方案（来电名片）","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""},{"pid":"P13","as":"反诈综合服务解决方案（来电名片）","kind":"direct","reason":"反诈方案应用场景含来电名片"}]}]}],[{"name":"需求洞察","subs":[{"x":"需求洞察","raw":"行业洞察报告、可信账号风控","plan":"","st":"none_case","prods":[{"pid":"P06","as":"行业洞察报告","kind":"direct","reason":""},{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""}]}]},{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"账号更新","raw":"账号无忧（二次号）","plan":"","st":"normal","prods":[{"pid":"P04","as":"账号无忧（二次号）","kind":"direct","reason":""}]},{"x":"账号找回","raw":"关联认证","plan":"","st":"normal","prods":[{"pid":"P07","as":"关联认证","kind":"capability","reason":"证据：命中「可信账号风控」能力描述原文"}]},{"x":"多渠道账号统一（ONEID）","raw":"UAID","plan":"","st":"normal","prods":[{"pid":"P05","as":"UAID","kind":"direct","reason":""}]},{"x":"账号风控","raw":"可信账号风控、UAID","plan":"","st":"normal","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""},{"pid":"P05","as":"UAID","kind":"direct","reason":""}]}]},{"name":"广告业务","subs":[{"x":"精准投放","raw":"可信账号风控","plan":"","st":"none_case","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""}]},{"x":"线索咨询","raw":"中间号、新通话","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""},{"pid":"P20","as":"新通话","kind":"direct","reason":""}]},{"x":"广告页转化","raw":"号码认证（一键登录）（H5版）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）（H5版）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"广告归因","raw":"UAID","plan":"","st":"none_case","prods":[{"pid":"P05","as":"UAID","kind":"direct","reason":""}]},{"x":"广告反欺诈","raw":"可信账号风控","plan":"","st":"normal","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""}]}]},{"name":"存储业务","subs":[{"x":"云存储空间","raw":"移动云盘独立空间解决方案","plan":"","st":"normal","prods":[{"pid":"P25","as":"移动云盘独立空间解决方案","kind":"related","reason":"企业云邮含企业网盘私有化存储"}]}]},{"name":"短信运营","subs":[{"x":"行业短信验真","raw":"可信账单（未备案）","plan":"","st":"pilot","prods":[{"pid":null,"as":"可信账单（未备案）","kind":"unlisted","reason":""}]},{"x":"行业短信端口治理","raw":"IDaaS行业短信端口治理","plan":"","st":"normal","prods":[{"pid":"P01","as":"IDaaS行业短信端口治理","kind":"capability","reason":"IDaaS 企业端口认证服务"}]}]}],null]},{"seg":"游戏","cells":[[{"name":"用户增长","subs":[{"x":"用户洞察","raw":"可信账号风控（经营分）、行业洞察报告","plan":"","st":"normal","prods":[{"pid":"P07","as":"可信账号风控（经营分）","kind":"direct","reason":"原表标注了能力形态限定词"},{"pid":"P06","as":"行业洞察报告","kind":"direct","reason":""}]},{"x":"用户触达","raw":"消息增值服务（数智5G消息（暂停）、个人消息智能体）","plan":"","st":"none_case","prods":[{"pid":"P23","as":"消息增值服务（数智5G消息（暂停）、个人消息智能体）","kind":"direct","reason":"按产品主体名称归并"}]},{"x":"渠道分发转化","raw":"号码认证（一键登录）、云终端ToB解决方案（特指云化应用）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"},{"pid":"P24","as":"云终端ToB解决方案（特指云化应用）","kind":"direct","reason":""}]}]}],null,[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],null]},{"seg":"终端类客户","cells":[[{"name":"营销获客","subs":[{"x":"行业市场洞察","raw":"行业洞察报告","plan":"","st":"normal","prods":[{"pid":"P06","as":"行业洞察报告","kind":"direct","reason":""}]},{"x":"导购咨询沟通","raw":"中间号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]},{"x":"汽车门店销售","raw":"工作号","plan":"","st":"none_case","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]}]}],[{"name":"售后服务","subs":[{"x":"装维沟通","raw":"中间号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]}]}],[{"name":"需求洞察","subs":[{"x":"需求洞察","raw":"行业洞察报告","plan":"","st":"normal","prods":[{"pid":"P06","as":"行业洞察报告","kind":"direct","reason":""}]}]},{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"账号更新","raw":"账号无忧（二次号）","plan":"","st":"normal","prods":[{"pid":"P04","as":"账号无忧（二次号）","kind":"direct","reason":""}]}]}],null]},{"seg":"其他","cells":[null,null,[{"name":"需求洞察","subs":[{"x":"需求洞察","raw":"行业洞察报告","plan":"","st":"normal","prods":[{"pid":"P06","as":"行业洞察报告","kind":"direct","reason":""}]}]}],[{"name":"协同办公","subs":[{"x":"企业邮箱","raw":"信创邮箱","plan":"","st":"normal","prods":[{"pid":"P25","as":"信创邮箱","kind":"direct","reason":"企业云邮简介明写「一站式信创邮箱解决方案」"}]}]}]]}],"nItems":37,"nSub":37,"pids":["P00","P01","P02","P04","P05","P06","P07","P13","P18","P19","P20","P23","P24","P25"],"st":{"normal":28,"none_case":8,"pilot":1,"paused":0}},{"id":"I01","name":"金融保险","segments":["银行","保险","证券/基金","第三方支付/信贷公司、金融机构等其他"],"cols":[{"key":"售前","proc":"售前","group":"销售服务"},{"key":"售后","proc":"售后","group":"销售服务"},{"key":"产品设计研发","proc":"产品设计研发","group":"生产管理"},{"key":"协同办公","proc":"协同办公","group":"生产管理"},{"key":"信息系统安全","proc":"信息系统安全","group":"生产管理"}],"groups":[{"name":"销售服务","cols":["售前","售后"]},{"name":"生产管理","cols":["产品设计研发","协同办公","信息系统安全"]}],"matrix":[{"seg":"银行","cells":[[{"name":"营销获客","subs":[{"x":"用户洞察","raw":"可信账号风控（经营分）、行业洞察报告","plan":"","st":"normal","prods":[{"pid":"P07","as":"可信账号风控（经营分）","kind":"direct","reason":"原表标注了能力形态限定词"},{"pid":"P06","as":"行业洞察报告","kind":"direct","reason":""}]},{"x":"用户触达","raw":"5G行业消息（含阅信）","plan":"","st":"normal","prods":[{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""}]},{"x":"银行卡快捷申领","raw":"号码认证（本机号码校验）、号码认证（一键登录）（H5版）、梧桐数盾个人可信数据空间可信助理服务","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（本机号码校验）","kind":"direct","reason":"原表标注了能力形态限定词"},{"pid":null,"as":"梧桐数盾个人可信数据空间可信助理服务","kind":"unlisted","reason":""}]}]},{"name":"支付服务","subs":[{"x":"支付认证","raw":"号码认证（本机号码校验）、安全网关（SIM盾）、UAID","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（本机号码校验）","kind":"direct","reason":"原表标注了能力形态限定词"},{"pid":"P12","as":"安全网关（SIM盾）","kind":"direct","reason":"原表标注了能力形态限定词"},{"pid":"P05","as":"UAID","kind":"direct","reason":""}]}]},{"name":"信贷服务","subs":[{"x":"信贷风控","raw":"可信账号风控","plan":"","st":"normal","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""}]}]}],[{"name":"信贷服务","subs":[{"x":"还款提醒/账单通知/逾期提醒","raw":"5G行业消息（含阅信）、反诈综合服务解决方案（必达通知）、（反诈综合服务解决方案（必达通知）+号卡可信认证平台+安全网关）","plan":"","st":"normal","prods":[{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""},{"pid":"P16","as":"反诈综合服务解决方案（必达通知）","kind":"direct","reason":"必达通知独立备案，含触达通知/来电名片两种形态"},{"pid":"P13","as":"（反诈综合服务解决方案（必达通知）、号卡可信认证平台、安全网关）","kind":"direct","reason":"按产品主体名称归并"}]},{"x":"失联修复","raw":"失联修复（未备案）（场景暂停）","plan":"","st":"none_case","prods":[{"pid":null,"as":"失联修复（未备案）（场景暂停）","kind":"unlisted","reason":""}]}]},{"name":"电话客服","subs":[{"x":"工作电话","raw":"工作号","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"客服热线","raw":"5G新通话DC 2B业务、反诈综合服务解决方案（来电名片）","plan":"","st":"normal","prods":[{"pid":"P20","as":"5G新通话DC 2B业务","kind":"direct","reason":"新通话的 DC 2B 形态"},{"pid":"P13","as":"反诈综合服务解决方案（来电名片）","kind":"direct","reason":"反诈方案应用场景含来电名片"}]}]}],[{"name":"账号管理","subs":[{"x":"掌上银行注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"账号更新","raw":"账号无忧（二次号）","plan":"","st":"normal","prods":[{"pid":"P04","as":"账号无忧（二次号）","kind":"direct","reason":""}]}]}],[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案","plan":"","st":"normal","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""}]}]}],[{"name":"信息系统安全","subs":[{"x":"密评密改","raw":"密码服务","plan":"","st":"none_case","prods":[{"pid":"P14","as":"密码服务","kind":"direct","reason":""}]},{"x":"IT系统统一认证","raw":"号卡可信认证平台","plan":"","st":"normal","prods":[{"pid":"P02","as":"号卡可信认证平台","kind":"related","reason":"号卡可信认证能力簇"}]}]}]]},{"seg":"保险","cells":[[{"name":"营销获客","subs":[{"x":"用户洞察","raw":"可信账号风控、消息增值服务（模型）","plan":"","st":"normal","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""},{"pid":"P23","as":"消息增值服务（模型）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"投保信息助填","raw":"号码认证（一键登录（H5版））、梧桐数盾个人可信数据空间可信助理服务","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录（H5版））","kind":"direct","reason":"按产品主体名称归并"},{"pid":null,"as":"梧桐数盾个人可信数据空间可信助理服务","kind":"unlisted","reason":""}]},{"x":"保险销售沟通","raw":"工作号、实时语音流","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"销售服务监管","raw":"AI语音质检","plan":"","st":"none_case","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]}]}],[{"name":"出险理赔","subs":[{"x":"理赔移动通信","raw":"工作号","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"理赔通信监管","raw":"工作号（录音）、AI语音质检（工作号）","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号（录音）","kind":"capability","reason":"工作号·核心功能：通话录音、录音存储"}]},{"x":"道路救援隐私沟通","raw":"中间号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]}]},{"name":"电话客服","subs":[{"x":"客服热线","raw":"5G新通话DC 2B业务、反诈综合服务解决方案（来电名片）","plan":"","st":"normal","prods":[{"pid":"P20","as":"5G新通话DC 2B业务","kind":"direct","reason":"新通话的 DC 2B 形态"},{"pid":"P13","as":"反诈综合服务解决方案（来电名片）","kind":"direct","reason":"反诈方案应用场景含来电名片"}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],null,null]},{"seg":"证券/基金","cells":[[{"name":"营销获客","subs":[{"x":"用户留资","raw":"号码认证（一键登录）（H5）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）（H5）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],[{"name":"客户服务","subs":[{"x":"工作电话","raw":"工作号","plan":"","st":"none_case","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"账号风控","raw":"号码认证（本机号码校验）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（本机号码校验）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],null,null]},{"seg":"第三方支付/信贷公司、金融机构等其他","cells":[[{"name":"营销获客","subs":[{"x":"用户洞察","raw":"可信账号风控","plan":"","st":"none_case","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""}]},{"x":"用户留资","raw":"号码认证（一键登录）（H5）","plan":"","st":"none_case","prods":[{"pid":"P00","as":"号码认证（一键登录）（H5）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]},{"name":"支付服务","subs":[{"x":"快捷实名绑卡","raw":"梧桐数盾个人可信数据空间可信助理服务","plan":"","st":"normal","prods":[{"pid":null,"as":"梧桐数盾个人可信数据空间可信助理服务","kind":"unlisted","reason":""}]},{"x":"支付认证","raw":"号码认证（本机号码校验）、融合认证","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（本机号码校验）","kind":"direct","reason":"原表标注了能力形态限定词"},{"pid":"P02","as":"融合认证","kind":"guess","reason":"推测归属认证能力族，建议与产品方确认"}]}]},{"name":"信贷服务","subs":[{"x":"信贷风控","raw":"可信账号风控","plan":"","st":"normal","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""}]}]}],[{"name":"信贷服务","subs":[{"x":"还款提醒/账单通知/逾期提醒","raw":"反诈综合服务解决方案（必达通知）+号卡可信认证平台+安全网关","plan":"","st":"normal","prods":[{"pid":"P16","as":"反诈综合服务解决方案（必达通知）","kind":"direct","reason":"必达通知独立备案，含触达通知/来电名片两种形态"},{"pid":"P02","as":"号卡可信认证平台","kind":"related","reason":"号卡可信认证能力簇"},{"pid":"P12","as":"安全网关","kind":"direct","reason":""}]},{"x":"失联修复","raw":"失联修复（未备案）（场景暂停）","plan":"","st":"paused","prods":[{"pid":null,"as":"失联修复（未备案）（场景暂停）","kind":"unlisted","reason":""}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"账号更新","raw":"账号无忧（二次号）","plan":"","st":"normal","prods":[{"pid":"P04","as":"账号无忧（二次号）","kind":"direct","reason":""}]},{"x":"账号找回","raw":"关联认证","plan":"","st":"none_case","prods":[{"pid":"P07","as":"关联认证","kind":"capability","reason":"证据：命中「可信账号风控」能力描述原文"}]}]}],null,null]}],"nItems":37,"nSub":37,"pids":["P00","P02","P04","P05","P06","P07","P08","P09","P12","P13","P14","P16","P18","P19","P20","P22","P23"],"st":{"normal":29,"none_case":7,"pilot":0,"paused":1}},{"id":"I02","name":"农业文宣","segments":["文旅集团","文旅单位","OTA平台"],"cols":[{"key":"售前","proc":"售前","group":"销售服务"},{"key":"信息系统安全","proc":"信息系统安全","group":"生产管理"},{"key":"公众服务","proc":"公众服务","group":"公众服务"},{"key":"售后","proc":"售后","group":"销售服务"},{"key":"产品设计研发","proc":"产品设计研发","group":"生产管理"}],"groups":[{"name":"销售服务","cols":["售前"]},{"name":"生产管理","cols":["信息系统安全"]},{"name":"公众服务","cols":["公众服务"]},{"name":"销售服务","cols":["售后"]},{"name":"生产管理","cols":["产品设计研发"]}],"matrix":[{"seg":"文旅集团","cells":[[{"name":"营销获客","subs":[{"x":"用户触达","raw":"5G行业消息（含阅信）、消息增值服务","plan":"","st":"normal","prods":[{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""},{"pid":"P23","as":"消息增值服务","kind":"direct","reason":"按产品主体名称归并"}]}]}],[{"name":"信息系统安全","subs":[{"x":"系统账号统一认证","raw":"号卡可信认证平台","plan":"","st":"normal","prods":[{"pid":"P02","as":"号卡可信认证平台","kind":"related","reason":"号卡可信认证能力簇"}]}]}],null,null,null]},{"seg":"文旅单位","cells":[null,null,[{"name":"公众服务","subs":[{"x":"智能客服","raw":"消息增值服务（消息智能体）","plan":"","st":"normal","prods":[{"pid":"P23","as":"消息增值服务（消息智能体）","kind":"capability","reason":"消息增值服务·消息+AI 智能体路线"}]}]}],null,null]},{"seg":"OTA平台","cells":[[{"name":"权益兑换","subs":[{"x":"身份核验","raw":"可信账号风控","plan":"","st":"normal","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""}]}]}],null,null,[{"name":"售后服务","subs":[{"x":"接送机沟通","raw":"中间号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]},{"x":"履约服务监管","raw":"实时语音流","plan":"","st":"normal","prods":[{"pid":"P19","as":"实时语音流","kind":"capability","reason":"工作号·核心功能：实时语音流、实时转写"}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}]]}],"nItems":7,"nSub":7,"pids":["P00","P02","P07","P18","P19","P22","P23"],"st":{"normal":7,"none_case":0,"pilot":0,"paused":0}},{"id":"I03","name":"制造","segments":["智能家居","工业制造"],"cols":[{"key":"售前","proc":"售前","group":"销售服务"},{"key":"售后","proc":"售后","group":"销售服务"},{"key":"产品设计研发","proc":"产品设计研发","group":"生产管理"},{"key":"协同办公","proc":"协同办公","group":"生产管理"}],"groups":[{"name":"销售服务","cols":["售前","售后"]},{"name":"生产管理","cols":["产品设计研发","协同办公"]}],"matrix":[{"seg":"智能家居","cells":[[{"name":"营销获客","subs":[{"x":"用户洞察","raw":"可信账号风控","plan":"","st":"normal","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""}]}]}],[{"name":"售后服务","subs":[{"x":"装维沟通","raw":"中间号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],null]},{"seg":"工业制造","cells":[null,[{"name":"售后服务","subs":[{"x":"运维沟通","raw":"工作号","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]}]}],null,[{"name":"协同办公","subs":[{"x":"企业邮箱","raw":"信创邮箱","plan":"","st":"normal","prods":[{"pid":"P25","as":"信创邮箱","kind":"direct","reason":"企业云邮简介明写「一站式信创邮箱解决方案」"}]}]}]]}],"nItems":5,"nSub":5,"pids":["P00","P07","P18","P19","P25"],"st":{"normal":5,"none_case":0,"pilot":0,"paused":0}},{"id":"I04","name":"电商","segments":["电商平台"],"cols":[{"key":"售前","proc":"售前","group":"销售服务"},{"key":"售后","proc":"售后","group":"销售服务"},{"key":"产品设计研发","proc":"产品设计研发","group":"生产管理"},{"key":"经营管理","proc":"经营管理","group":"生产管理"},{"key":"协同办公","proc":"协同办公","group":"生产管理"}],"groups":[{"name":"销售服务","cols":["售前","售后"]},{"name":"生产管理","cols":["产品设计研发","经营管理","协同办公"]}],"matrix":[{"seg":"电商平台","cells":[[{"name":"用户增长","subs":[{"x":"用户触达","raw":"个人消息智能体（未备案）","plan":"","st":"none_case","prods":[{"pid":"P23","as":"个人消息智能体（未备案）","kind":"related","reason":"归类于消息增值服务的「消息+AI」能力族"}]},{"x":"引流转化","raw":"号码认证（一键登录）（H5版）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）（H5版）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"营销风控","raw":"可信账号风控、UAID","plan":"","st":"none_case","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""},{"pid":"P05","as":"UAID","kind":"direct","reason":""}]}]},{"name":"支付服务","subs":[{"x":"快捷实名绑卡","raw":"梧桐数盾个人可信数据空间可信助理服务、IDaaS号码通证核验服务","plan":"","st":"normal","prods":[{"pid":null,"as":"梧桐数盾个人可信数据空间可信助理服务","kind":"unlisted","reason":""},{"pid":"P01","as":"IDaaS号码通证核验服务","kind":"capability","reason":"IDaaS 提供通话通证、数字凭证服务"}]},{"x":"支付认证","raw":"号码认证（本机号码校验）、融合认证","plan":"","st":"none_case","prods":[{"pid":"P00","as":"号码认证（本机号码校验）","kind":"direct","reason":"原表标注了能力形态限定词"},{"pid":"P02","as":"融合认证","kind":"guess","reason":"推测归属认证能力族，建议与产品方确认"}]}]}],[{"name":"售后服务","subs":[{"x":"隐私面单","raw":"中间号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]},{"x":"履约服务监管","raw":"实时语音流、AI语音质检","plan":"","st":"none_case","prods":[{"pid":"P19","as":"实时语音流","kind":"capability","reason":"工作号·核心功能：实时语音流、实时转写"}]},{"x":"客服工单回访","raw":"中间号、反诈综合服务解决方案（来电名片）","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""},{"pid":"P13","as":"反诈综合服务解决方案（来电名片）","kind":"direct","reason":"反诈方案应用场景含来电名片"}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"账号更新","raw":"账号无忧（二次号）","plan":"","st":"normal","prods":[{"pid":"P04","as":"账号无忧（二次号）","kind":"direct","reason":""}]},{"x":"账号找回","raw":"关联认证","plan":"","st":"none_case","prods":[{"pid":"P07","as":"关联认证","kind":"capability","reason":"证据：命中「可信账号风控」能力描述原文"}]},{"x":"多渠道账号统一（ONEID）","raw":"UAID","plan":"","st":"none_case","prods":[{"pid":"P05","as":"UAID","kind":"direct","reason":""}]},{"x":"账号风控","raw":"可信账号风控、UAID","plan":"","st":"none_case","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""},{"pid":"P05","as":"UAID","kind":"direct","reason":""}]}]},{"name":"广告业务","subs":[{"x":"咨询服务","raw":"中间号、新通话","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""},{"pid":"P20","as":"新通话","kind":"direct","reason":""}]}]},{"name":"短信运营","subs":[{"x":"行业短信验真","raw":"可信账单（未备案）","plan":"","st":"none_case","prods":[{"pid":null,"as":"可信账单（未备案）","kind":"unlisted","reason":""}]}]}],[{"name":"门店运营","subs":[{"x":"门店选址","raw":"行业洞察报告","plan":"","st":"none_case","prods":[{"pid":"P06","as":"行业洞察报告","kind":"direct","reason":""}]}]}],[{"name":"协同办公","subs":[{"x":"内部隐私沟通","raw":"工作号","plan":"","st":"none_case","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]}]}]]}],"nItems":17,"nSub":17,"pids":["P00","P01","P02","P04","P05","P06","P07","P13","P18","P19","P20","P23"],"st":{"normal":7,"none_case":10,"pilot":0,"paused":0}},{"id":"I05","name":"交通","segments":["车企","公共交通","网约车","汽车资讯平台（包含汽车媒体、二手交易）"],"cols":[{"key":"售前","proc":"售前","group":"销售服务"},{"key":"售后","proc":"售后","group":"销售服务"},{"key":"产品设计研发","proc":"产品设计研发","group":"生产管理"},{"key":"客户服务","proc":"客户服务","group":"销售服务"},{"key":"协同办公","proc":"协同办公","group":"生产管理"},{"key":"经营管理","proc":"经营管理","group":"生产管理"},{"key":"信息系统安全","proc":"信息系统安全","group":"生产管理"}],"groups":[{"name":"销售服务","cols":["售前","售后"]},{"name":"生产管理","cols":["产品设计研发"]},{"name":"销售服务","cols":["客户服务"]},{"name":"生产管理","cols":["协同办公","经营管理","信息系统安全"]}],"matrix":[{"seg":"车企","cells":[[{"name":"营销获客","subs":[{"x":"客户洞察","raw":"行业洞察报告、可信账号风控","plan":"","st":"none_case","prods":[{"pid":"P06","as":"行业洞察报告","kind":"direct","reason":""},{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""}]},{"x":"客户留资","raw":"号码认证（一键登录）（H5）","plan":"","st":"none_case","prods":[{"pid":"P00","as":"号码认证（一键登录）（H5）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"客户触达","raw":"5G行业消息（含阅信）","plan":"","st":"none_case","prods":[{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""}]},{"x":"客户跟进","raw":"工作号、中间号、新通话、实时语音流","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""},{"pid":"P18","as":"中间号","kind":"direct","reason":""},{"pid":"P20","as":"新通话","kind":"direct","reason":""}]},{"x":"服务质量监管","raw":"AI语音质检","plan":"","st":"none_case","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]}]}],[{"name":"售后服务","subs":[{"x":"保养提醒","raw":"5G行业消息（含阅信）、反诈综合服务解决方案（必达通知）","plan":"","st":"none_case","prods":[{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""},{"pid":"P16","as":"反诈综合服务解决方案（必达通知）","kind":"direct","reason":"必达通知独立备案，含触达通知/来电名片两种形态"}]},{"x":"客服工单回访","raw":"工作号、中间号、新通话、实时语音流","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""},{"pid":"P18","as":"中间号","kind":"direct","reason":""},{"pid":"P20","as":"新通话","kind":"direct","reason":""}]},{"x":"服务质量监管","raw":"AI语音质检","plan":"","st":"none_case","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]}]}],[{"name":"需求洞察","subs":[{"x":"门店选址","raw":"行业洞察报告","plan":"","st":"none_case","prods":[{"pid":"P06","as":"行业洞察报告","kind":"direct","reason":""}]}]},{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],null,null,null,null]},{"seg":"公共交通","cells":[null,null,[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],[{"name":"营销获客","subs":[{"x":"营销风控","raw":"可信账号风控","plan":"","st":"none_case","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""}]}]},{"name":"客户服务","subs":[{"x":"咨询服务","raw":"工作号","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"服务提醒（登机、行李等）","raw":"5G行业消息（含阅信）","plan":"","st":"none_case","prods":[{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""}]}]}],[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案","plan":"","st":"none_case","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""}]},{"x":"企业邮箱","raw":"信创邮箱","plan":"","st":"normal","prods":[{"pid":"P25","as":"信创邮箱","kind":"direct","reason":"企业云邮简介明写「一站式信创邮箱解决方案」"}]},{"x":"办公智能体","raw":"小天企业大模型","plan":"","st":"none_case","prods":[{"pid":null,"as":"小天企业大模型","kind":"unlisted","reason":""}]}]}],[{"name":"智慧审计","subs":[{"x":"智慧审计","raw":"中移智审（未备案）","plan":"","st":"none_case","prods":[{"pid":null,"as":"中移智审（未备案）","kind":"unlisted","reason":""}]}]},{"name":"智慧党建","subs":[{"x":"智能答题","raw":"党建答题小程序（未备案）","plan":"","st":"none_case","prods":[{"pid":null,"as":"党建答题小程序（未备案）","kind":"unlisted","reason":""}]}]},{"name":"智慧人力","subs":[{"x":"智慧培训","raw":"云教育平台（未备案）","plan":"","st":"none_case","prods":[{"pid":null,"as":"云教育平台（未备案）","kind":"unlisted","reason":""}]}]},{"name":"大数据","subs":[{"x":"可信数据交换","raw":"一体化可信数据管理和应用平台、梧桐数盾","plan":"","st":"pilot","prods":[{"pid":null,"as":"一体化可信数据管理和应用平台","kind":"unlisted","reason":""},{"pid":null,"as":"梧桐数盾","kind":"unlisted","reason":""}]}]}],[{"name":"信息系统安全","subs":[{"x":"网络安全","raw":"安全网关","plan":"","st":"pilot","prods":[{"pid":"P12","as":"安全网关","kind":"direct","reason":""}]}]}]]},{"seg":"网约车","cells":[[{"name":"营销获客","subs":[{"x":"用户触达","raw":"5G行业消息（含阅信）","plan":"","st":"none_case","prods":[{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""}]}]}],[{"name":"订单履约","subs":[{"x":"司乘沟通","raw":"中间号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]},{"x":"支付提醒","raw":"个人消息智能体（未备案）","plan":"","st":"none_case","prods":[{"pid":"P23","as":"个人消息智能体（未备案）","kind":"related","reason":"归类于消息增值服务的「消息+AI」能力族"}]},{"x":"客服热线","raw":"","plan":"","st":"none_case","prods":[]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],null,null,null,null]},{"seg":"汽车资讯平台（包含汽车媒体、二手交易）","cells":[[{"name":"用户增长","subs":[{"x":"用户触达","raw":"5G行业消息（含阅信）","plan":"","st":"none_case","prods":[{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""}]},{"x":"引流转化","raw":"号码认证（一键登录）（H5版）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）（H5版）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"营销风控","raw":"可信账号风控、UAID","plan":"","st":"none_case","prods":[{"pid":"P07","as":"可信账号风控","kind":"direct","reason":""},{"pid":"P05","as":"UAID","kind":"direct","reason":""}]}]}],null,[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]},{"name":"广告业务","subs":[{"x":"咨询服务","raw":"中间号、新通话","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""},{"pid":"P20","as":"新通话","kind":"direct","reason":""}]}]}],null,null,null,null]}],"nItems":32,"nSub":32,"pids":["P00","P05","P06","P07","P08","P09","P12","P16","P18","P19","P20","P22","P23","P25"],"st":{"normal":11,"none_case":19,"pilot":2,"paused":0}},{"id":"I06","name":"物流","segments":["物流"],"cols":[{"key":"售后","proc":"售后","group":"销售服务"},{"key":"产品设计","proc":"产品设计","group":"生产管理"}],"groups":[{"name":"销售服务","cols":["售后"]},{"name":"生产管理","cols":["产品设计"]}],"matrix":[{"seg":"物流","cells":[[{"name":"物流服务","subs":[{"x":"隐私面单","raw":"中间号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]},{"x":"支付提醒","raw":"个人消息智能体（未备案）","plan":"","st":"none_case","prods":[{"pid":"P23","as":"个人消息智能体（未备案）","kind":"related","reason":"归类于消息增值服务的「消息+AI」能力族"}]},{"x":"网格服务","raw":"工作号副号（业务暂停）、新通话","plan":"","st":"none_case","prods":[{"pid":"P19","as":"工作号副号（业务暂停）","kind":"direct","reason":"工作号副号形态（业务暂停）"},{"pid":"P20","as":"新通话","kind":"direct","reason":""}]},{"x":"客服热线","raw":"","plan":"","st":"none_case","prods":[]},{"x":"服务质量监管","raw":"AI语音质检","plan":"","st":"none_case","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}]]}],"nItems":6,"nSub":6,"pids":["P00","P18","P19","P20","P23"],"st":{"normal":2,"none_case":4,"pilot":0,"paused":0}},{"id":"I07","name":"党政","segments":["政府机关","基层单位","社会团体"],"cols":[{"key":"政务服务","proc":"政务服务","group":"政务服务"},{"key":"产品设计研发","proc":"产品设计研发","group":"办公管理"},{"key":"协同办公","proc":"协同办公","group":"办公管理"},{"key":"组织管理","proc":"组织管理","group":"办公管理"},{"key":"信息系统安全","proc":"信息系统安全","group":"办公管理"},{"key":"基层服务","proc":"基层服务","group":"基层服务"}],"groups":[{"name":"政务服务","cols":["政务服务"]},{"name":"办公管理","cols":["产品设计研发","协同办公","组织管理","信息系统安全"]},{"name":"基层服务","cols":["基层服务"]}],"matrix":[{"seg":"政府机关","cells":[[{"name":"政务服务","subs":[{"x":"政务电话","raw":"工作号","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"工单回访","raw":"中间号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]},{"x":"应急通知","raw":"反诈综合服务解决方案（必达通知）、云触达（综合通知）、5G行业消息（含阅信）","plan":"","st":"normal","prods":[{"pid":"P16","as":"反诈综合服务解决方案（必达通知）","kind":"direct","reason":"必达通知独立备案，含触达通知/来电名片两种形态"},{"pid":"P23","as":"云触达（综合通知）","kind":"capability","reason":"消息增值服务·消息+AI：AI 赋能云触达综合服务通知"},{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""}]},{"x":"电子公章","raw":"量子安全服务平台（量子印章）","plan":"","st":"normal","prods":[{"pid":"P15","as":"量子安全服务平台（量子印章）","kind":"capability","reason":"量子安全服务平台·量子印章"}]},{"x":"服务质量监管","raw":"AI语音质检","plan":"","st":"none_case","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]},{"name":"以工代赈","subs":[{"x":"以工代赈","raw":"以工代赈系统（未备案）","plan":"","st":"normal","prods":[{"pid":null,"as":"以工代赈系统（未备案）","kind":"unlisted","reason":""}]}]},{"name":"产品测评","subs":[{"x":"产品测评","raw":"自动化拨测能力","plan":"","st":"normal","prods":[{"pid":null,"as":"自动化拨测能力","kind":"unlisted","reason":""}]}]}],[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案、量子密讯","plan":"","st":"normal","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""},{"pid":"P10","as":"量子密讯","kind":"direct","reason":""}]},{"x":"企业邮箱","raw":"信创邮箱","plan":"","st":"normal","prods":[{"pid":"P25","as":"信创邮箱","kind":"direct","reason":"企业云邮简介明写「一站式信创邮箱解决方案」"}]},{"x":"办公智能体","raw":"","plan":"","st":"none_case","prods":[]}]}],[{"name":"智慧审计","subs":[{"x":"智慧审计","raw":"中移智审（未备案）","plan":"","st":"none_case","prods":[{"pid":null,"as":"中移智审（未备案）","kind":"unlisted","reason":""}]}]},{"name":"智慧党建","subs":[{"x":"智能答题","raw":"党建答题小程序（未备案）","plan":"","st":"normal","prods":[{"pid":null,"as":"党建答题小程序（未备案）","kind":"unlisted","reason":""}]},{"x":"党建培训","raw":"云教育平台（未备案）","plan":"","st":"none_case","prods":[{"pid":null,"as":"云教育平台（未备案）","kind":"unlisted","reason":""}]}]}],[{"name":"信息系统安全","subs":[{"x":"数据安全","raw":"密码服务、量子安全服务平台（量子专线）","plan":"","st":"normal","prods":[{"pid":"P14","as":"密码服务","kind":"direct","reason":""},{"pid":"P15","as":"量子安全服务平台（量子专线）","kind":"capability","reason":"量子密码生态应用"}]},{"x":"密评密改","raw":"密码服务","plan":"","st":"normal","prods":[{"pid":"P14","as":"密码服务","kind":"direct","reason":""}]},{"x":"网络安全","raw":"安全网关、号卡可信认证平台","plan":"","st":"normal","prods":[{"pid":"P12","as":"安全网关","kind":"direct","reason":""},{"pid":"P02","as":"号卡可信认证平台","kind":"related","reason":"号卡可信认证能力簇"}]},{"x":"大模型安全","raw":"超级SIM大模型安全网关","plan":"","st":"normal","prods":[{"pid":"P17","as":"超级SIM大模型安全网关","kind":"related","reason":"同属超级SIM网关族"}]}]}],null]},{"seg":"基层单位","cells":[null,null,null,null,null,[{"name":"基层网格服务","subs":[{"x":"网格电话","raw":"工作号","plan":"","st":"pilot","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"应急通知","raw":"反诈综合服务解决方案（必达通知）、云触达（综合通知）","plan":"","st":"normal","prods":[{"pid":"P16","as":"反诈综合服务解决方案（必达通知）","kind":"direct","reason":"必达通知独立备案，含触达通知/来电名片两种形态"},{"pid":"P23","as":"云触达（综合通知）","kind":"capability","reason":"消息增值服务·消息+AI：AI 赋能云触达综合服务通知"}]},{"x":"服务质量监管","raw":"AI语音质检","plan":"","st":"none_case","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]}]}]]},{"seg":"社会团体","cells":[null,null,[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案、量子密讯","plan":"","st":"none_case","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""},{"pid":"P10","as":"量子密讯","kind":"direct","reason":""}]},{"x":"企业邮箱","raw":"信创邮箱","plan":"","st":"normal","prods":[{"pid":"P25","as":"信创邮箱","kind":"direct","reason":"企业云邮简介明写「一站式信创邮箱解决方案」"}]}]}],null,null,null]}],"nItems":23,"nSub":23,"pids":["P00","P02","P08","P09","P10","P12","P14","P15","P16","P17","P18","P19","P22","P23","P25"],"st":{"normal":16,"none_case":6,"pilot":1,"paused":0}},{"id":"I08","name":"连锁商业","segments":["连锁商业","房产中介","物业公司"],"cols":[{"key":"售前","proc":"售前","group":"销售服务"},{"key":"售后","proc":"售后","group":"销售服务"},{"key":"协同办公","proc":"协同办公","group":"生产管理"},{"key":"经营管理","proc":"经营管理","group":"生产管理"},{"key":"产品设计研发","proc":"产品设计研发","group":"生产管理"}],"groups":[{"name":"销售服务","cols":["售前","售后"]},{"name":"生产管理","cols":["协同办公","经营管理","产品设计研发"]}],"matrix":[{"seg":"连锁商业","cells":[[{"name":"营销获客","subs":[{"x":"用户触达","raw":"工作号、云触达（综合通知）、信创邮箱","plan":"","st":"none_case","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""},{"pid":"P23","as":"云触达（综合通知）","kind":"capability","reason":"消息增值服务·消息+AI：AI 赋能云触达综合服务通知"},{"pid":"P25","as":"信创邮箱","kind":"direct","reason":"企业云邮简介明写「一站式信创邮箱解决方案」"}]},{"x":"引流转化","raw":"号码认证（一键登录）（H5版）","plan":"","st":"none_case","prods":[{"pid":"P00","as":"号码认证（一键登录）（H5版）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],[{"name":"售后服务","subs":[{"x":"配送沟通","raw":"中间号、工作号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""},{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"门店客服","raw":"工作号、信创邮箱","plan":"","st":"none_case","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""},{"pid":"P25","as":"信创邮箱","kind":"direct","reason":"企业云邮简介明写「一站式信创邮箱解决方案」"}]},{"x":"服务监管","raw":"AI语音质检","plan":"","st":"none_case","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]}]}],[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案","plan":"","st":"none_case","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""}]},{"x":"企业邮箱","raw":"信创邮箱","plan":"","st":"none_case","prods":[{"pid":"P25","as":"信创邮箱","kind":"direct","reason":"企业云邮简介明写「一站式信创邮箱解决方案」"}]}]}],[{"name":"门店运营","subs":[{"x":"门店选址","raw":"行业洞察报告","plan":"","st":"normal","prods":[{"pid":"P06","as":"行业洞察报告","kind":"direct","reason":""}]}]},{"name":"经营分析","subs":[{"x":"大数据","raw":"一体化可信数据管理和应用平台、行业洞察报告","plan":"","st":"none_case","prods":[{"pid":null,"as":"一体化可信数据管理和应用平台","kind":"unlisted","reason":""},{"pid":"P06","as":"行业洞察报告","kind":"direct","reason":""}]}]},{"name":"协同办公","subs":[{"x":"税务报账","raw":"可信企业号-税务号","plan":"","st":"none_case","prods":[{"pid":null,"as":"可信企业号-税务号","kind":"unlisted","reason":""}]},{"x":"","raw":"工作号副号（暂停新增）","plan":"","st":"none_case","prods":[{"pid":"P19","as":"工作号副号（暂停新增）","kind":"direct","reason":"按产品主体名称归并"}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}]]},{"seg":"房产中介","cells":[[{"name":"客户服务","subs":[{"x":"房产带看","raw":"中间号、工作号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""},{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"交易履约/租赁服务","raw":"IDaaS量子签（暂停新增）","plan":"","st":"none_case","prods":[{"pid":"P03","as":"IDaaS量子签（暂停新增）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"服务监管","raw":"AI语音质检","plan":"","st":"none_case","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]}]}],null,[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案","plan":"","st":"none_case","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""}]}]}],null,null]},{"seg":"物业公司","cells":[[{"name":"物业服务","subs":[{"x":"物业签约","raw":"IDaaS量子签（暂停新增）","plan":"","st":"none_case","prods":[{"pid":"P03","as":"IDaaS量子签（暂停新增）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],[{"name":"物业服务","subs":[{"x":"服务电话","raw":"工作号","plan":"","st":"none_case","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"服务监管","raw":"AI语音质检","plan":"","st":"none_case","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]},{"x":"物业通知","raw":"云触达（综合通知）","plan":"","st":"none_case","prods":[{"pid":"P23","as":"云触达（综合通知）","kind":"capability","reason":"消息增值服务·消息+AI：AI 赋能云触达综合服务通知"}]}]}],[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案","plan":"","st":"none_case","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""}]}]}],null,null]}],"nItems":21,"nSub":21,"pids":["P00","P03","P06","P08","P09","P18","P19","P23","P25"],"st":{"normal":4,"none_case":17,"pilot":0,"paused":0}},{"id":"I09","name":"医卫","segments":["医院","基层社区医院","康养医疗平台","医疗监管机构"],"cols":[{"key":"售前","proc":"售前","group":"销售服务"},{"key":"售后","proc":"售后","group":"销售服务"},{"key":"协同办公","proc":"协同办公","group":"生产管理"},{"key":"经营管理","proc":"经营管理","group":"生产管理"},{"key":"信息系统安全","proc":"信息系统安全","group":"生产管理"},{"key":"产品设计研发","proc":"产品设计研发","group":"生产管理"}],"groups":[{"name":"销售服务","cols":["售前","售后"]},{"name":"生产管理","cols":["协同办公","经营管理","信息系统安全","产品设计研发"]}],"matrix":[{"seg":"医院","cells":[[{"name":"诊前服务","subs":[{"x":"患者咨询","raw":"中间号、工作号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""},{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"智能导诊","raw":"新通话","plan":"","st":"none_case","prods":[{"pid":"P20","as":"新通话","kind":"direct","reason":""}]},{"x":"医疗服务办理（挂号/体检/家庭医生）","raw":"idaas量子签（暂停新增）","plan":"","st":"none_case","prods":[{"pid":"P03","as":"idaas量子签（暂停新增）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"就诊提醒","raw":"5G行业消息（含阅信）","plan":"","st":"none_case","prods":[{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""}]}]},{"name":"诊中服务","subs":[{"x":"在线问诊","raw":"中间号","plan":"","st":"none_case","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]}]}],[{"name":"诊后服务","subs":[{"x":"诊后随访","raw":"工作号、5G行业消息（含阅信）","plan":"","st":"none_case","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""},{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""}]},{"x":"满意度调研","raw":"AI语音质检","plan":"","st":"none_case","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]}]}],[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案","plan":"","st":"none_case","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""}]},{"x":"企业邮箱","raw":"信创邮箱","plan":"","st":"normal","prods":[{"pid":"P25","as":"信创邮箱","kind":"direct","reason":"企业云邮简介明写「一站式信创邮箱解决方案」"}]}]}],[{"name":"大数据","subs":[{"x":"数据资产管理","raw":"一体化可信数据管理和应用平台、梧桐数盾","plan":"","st":"none_case","prods":[{"pid":null,"as":"一体化可信数据管理和应用平台","kind":"unlisted","reason":""},{"pid":null,"as":"梧桐数盾","kind":"unlisted","reason":""}]}]},{"name":"智慧人力","subs":[{"x":"继续教育","raw":"云教育平台","plan":"","st":"none_case","prods":[{"pid":null,"as":"云教育平台","kind":"unlisted","reason":""}]}]}],[{"name":"系统安全","subs":[{"x":"系统账号统一认证","raw":"号卡可信认证平台","plan":"","st":"normal","prods":[{"pid":"P02","as":"号卡可信认证平台","kind":"related","reason":"号卡可信认证能力簇"}]},{"x":"数据安全","raw":"量子安全服务平台（量子专线）","plan":"","st":"normal","prods":[{"pid":"P15","as":"量子安全服务平台（量子专线）","kind":"capability","reason":"量子密码生态应用"}]},{"x":"密评密改","raw":"密码服务","plan":"","st":"normal","prods":[{"pid":"P14","as":"密码服务","kind":"direct","reason":""}]}]}],null]},{"seg":"基层社区医院","cells":[[{"name":"重点人群/慢病管理（重点人群：一老一小、孕产妇）","subs":[{"x":"医疗建档","raw":"新通话（转写）","plan":"","st":"none_case","prods":[{"pid":"P20","as":"新通话（转写）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],[{"name":"重点人群/慢病管理（重点人群：一老一小、孕产妇）","subs":[{"x":"随访回访","raw":"工作号、AI语音质检、云触达（综合通知）","plan":"","st":"none_case","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""},{"pid":"P23","as":"云触达（综合通知）","kind":"capability","reason":"消息增值服务·消息+AI：AI 赋能云触达综合服务通知"}]}]}],null,null,null,null]},{"seg":"康养医疗平台","cells":[null,[{"name":"在线问诊","subs":[{"x":"在线问诊","raw":"中间号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]}]},{"name":"陪护陪诊","subs":[{"x":"陪护陪诊","raw":"中间号","plan":"","st":"normal","prods":[{"pid":"P18","as":"中间号","kind":"direct","reason":""}]}]}],null,null,[{"name":"数据安全","subs":[{"x":"大模型安全","raw":"超级SIM密算平台","plan":"","st":"normal","prods":[{"pid":null,"as":"超级SIM密算平台","kind":"unlisted","reason":""}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"资质认证","raw":"数字凭证","plan":"","st":"none_case","prods":[{"pid":"P01","as":"数字凭证","kind":"capability","reason":"证据：命中该产品的能力描述原文"}]}]}]]},{"seg":"医疗监管机构","cells":[[{"name":"宣传与健康触达","subs":[{"x":"健康知识宣传与疾病预防科普/疾病防控及公共卫生信息通知","raw":"5G行业消息（含阅信）、反诈综合服务解决方案（必达通知）","plan":"","st":"none_case","prods":[{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""},{"pid":"P16","as":"反诈综合服务解决方案（必达通知）","kind":"direct","reason":"必达通知独立备案，含触达通知/来电名片两种形态"}]}]}],null,[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案","plan":"","st":"none_case","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""}]}]}],null,[{"name":"系统安全","subs":[{"x":"网络安全","raw":"安全网关","plan":"","st":"normal","prods":[{"pid":"P12","as":"安全网关","kind":"direct","reason":""}]},{"x":"密码服务","raw":"密码服务","plan":"","st":"normal","prods":[{"pid":"P14","as":"密码服务","kind":"direct","reason":""}]},{"x":"系统账号统一认证","raw":"号卡可信认证平台","plan":"","st":"normal","prods":[{"pid":"P02","as":"号卡可信认证平台","kind":"related","reason":"号卡可信认证能力簇"}]}]}],null]}],"nItems":26,"nSub":26,"pids":["P00","P01","P02","P03","P08","P09","P12","P14","P15","P16","P18","P19","P20","P22","P23","P25"],"st":{"normal":12,"none_case":14,"pilot":0,"paused":0}},{"id":"I10","name":"能源","segments":["能源"],"cols":[{"key":"网格服务","proc":"网格服务","group":"销售服务"},{"key":"产品设计研发","proc":"产品设计研发","group":"生产管理"},{"key":"协同办公","proc":"协同办公","group":"生产管理"},{"key":"经营管理","proc":"经营管理","group":"生产管理"},{"key":"信息系统安全","proc":"信息系统安全","group":"生产管理"}],"groups":[{"name":"销售服务","cols":["网格服务"]},{"name":"生产管理","cols":["产品设计研发","协同办公","经营管理","信息系统安全"]}],"matrix":[{"seg":"能源","cells":[[{"name":"网格服务","subs":[{"x":"咨询服务","raw":"工作号","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"欠费追缴","raw":"5G行业消息（含阅信）、反诈综合服务解决方案（必达通知）、工作号","plan":"","st":"none_case","prods":[{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""},{"pid":"P16","as":"反诈综合服务解决方案（必达通知）","kind":"direct","reason":"必达通知独立备案，含触达通知/来电名片两种形态"},{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"服务质量监控","raw":"AI语音质检、实时语音流","plan":"","st":"normal","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]},{"x":"满意度调研","raw":"工作号","plan":"","st":"none_case","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"","raw":"中间号（暂停）","plan":"","st":"paused","prods":[{"pid":"P18","as":"中间号（暂停）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]},{"name":"产品测评","subs":[{"x":"产品测评","raw":"自动化拨测能力","plan":"","st":"none_case","prods":[{"pid":null,"as":"自动化拨测能力","kind":"unlisted","reason":""}]}]}],[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案、量子密讯","plan":"","st":"normal","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""},{"pid":"P10","as":"量子密讯","kind":"direct","reason":""}]},{"x":"企业邮箱","raw":"信创邮箱","plan":"","st":"normal","prods":[{"pid":"P25","as":"信创邮箱","kind":"direct","reason":"企业云邮简介明写「一站式信创邮箱解决方案」"}]},{"x":"办公智能体","raw":"","plan":"","st":"none_case","prods":[]},{"x":"三方人员系统登录","raw":"工作号","plan":"","st":"none_case","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]}]}],[{"name":"智慧审计","subs":[{"x":"智慧审计","raw":"中移智审（未备案）","plan":"","st":"pilot","prods":[{"pid":null,"as":"中移智审（未备案）","kind":"unlisted","reason":""}]}]},{"name":"智慧党建","subs":[{"x":"智能答题","raw":"党建答题小程序（未备案）","plan":"","st":"none_case","prods":[{"pid":null,"as":"党建答题小程序（未备案）","kind":"unlisted","reason":""}]}]},{"name":"智慧招采","subs":[{"x":"智慧招采","raw":"AI供应商异议管理平台（未备案）","plan":"","st":"none_case","prods":[{"pid":null,"as":"AI供应商异议管理平台（未备案）","kind":"unlisted","reason":""}]}]}],[{"name":"信息系统安全","subs":[{"x":"数据安全","raw":"量子安全服务平台（量子+安全）、密码服务","plan":"","st":"normal","prods":[{"pid":"P15","as":"量子安全服务平台（量子、安全）","kind":"direct","reason":"原表标注了能力形态限定词"},{"pid":"P14","as":"密码服务","kind":"direct","reason":""}]},{"x":"网络安全","raw":"安全网关","plan":"","st":"normal","prods":[{"pid":"P12","as":"安全网关","kind":"direct","reason":""}]}]}]]}],"nItems":16,"nSub":16,"pids":["P00","P08","P09","P10","P12","P14","P15","P16","P18","P19","P22","P25"],"st":{"normal":7,"none_case":7,"pilot":1,"paused":1}},{"id":"I11","name":"教育","segments":["高等教育","K12教育","教培机构","教育政府"],"cols":[{"key":"教育服务","proc":"教育服务","group":"教育服务"},{"key":"协同办公","proc":"协同办公","group":"生产管理"},{"key":"经营管理","proc":"经营管理","group":"生产管理"},{"key":"售后","proc":"售后","group":"销售服务"},{"key":"产品设计研发","proc":"产品设计研发","group":"生产管理"}],"groups":[{"name":"教育服务","cols":["教育服务"]},{"name":"生产管理","cols":["协同办公","经营管理"]},{"name":"销售服务","cols":["售后"]},{"name":"生产管理","cols":["产品设计研发"]}],"matrix":[{"seg":"高等教育","cells":[[{"name":"学生服务","subs":[{"x":"一卡通","raw":"nfc一卡通（暂停新增）(未备案）","plan":"","st":"paused","prods":[{"pid":null,"as":"nfc一卡通（暂停新增）(未备案）","kind":"unlisted","reason":""}]}]},{"name":"教学支持","subs":[{"x":"校园通知","raw":"云触达（综合通知）","plan":"","st":"normal","prods":[{"pid":"P23","as":"云触达（综合通知）","kind":"capability","reason":"消息增值服务·消息+AI：AI 赋能云触达综合服务通知"}]},{"x":"教学服务支持","raw":"云教育平台（未备案）、信创邮箱（企业网盘）","plan":"","st":"normal","prods":[{"pid":null,"as":"云教育平台（未备案）","kind":"unlisted","reason":""},{"pid":"P25","as":"信创邮箱（企业网盘）","kind":"direct","reason":"企业云邮含企业网盘 + 139 企业邮箱"}]}]}],[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案","plan":"","st":"none_case","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""}]}]}],[{"name":"智慧审计","subs":[{"x":"智慧审计","raw":"中移智审（未备案）","plan":"","st":"normal","prods":[{"pid":null,"as":"中移智审（未备案）","kind":"unlisted","reason":""}]}]},{"name":"学生管理","subs":[{"x":"安全管理","raw":"反诈综合服务解决方案（守护宝）","plan":"","st":"normal","prods":[{"pid":"P13","as":"反诈综合服务解决方案（守护宝）","kind":"direct","reason":"反诈方案特殊人群反诈产品线"}]}]}],null,null]},{"seg":"K12教育","cells":[[{"name":"家校沟通","subs":[{"x":"校园通知","raw":"云触达（综合通知）","plan":"","st":"none_case","prods":[{"pid":"P23","as":"云触达（综合通知）","kind":"capability","reason":"消息增值服务·消息+AI：AI 赋能云触达综合服务通知"}]},{"x":"活动照片分享","raw":"信创邮箱（企业网盘）","plan":"","st":"none_case","prods":[{"pid":"P25","as":"信创邮箱（企业网盘）","kind":"direct","reason":"企业云邮含企业网盘 + 139 企业邮箱"}]}]},{"name":"教学支持","subs":[{"x":"作业服务","raw":"云教育平台（未备案）、信创邮箱（企业网盘）","plan":"","st":"normal","prods":[{"pid":null,"as":"云教育平台（未备案）","kind":"unlisted","reason":""},{"pid":"P25","as":"信创邮箱（企业网盘）","kind":"direct","reason":"企业云邮含企业网盘 + 139 企业邮箱"}]}]},{"name":"学生管理","subs":[{"x":"安全管理","raw":"反诈综合服务解决方案（守护宝）","plan":"","st":"none_case","prods":[{"pid":"P13","as":"反诈综合服务解决方案（守护宝）","kind":"direct","reason":"反诈方案特殊人群反诈产品线"}]}]}],null,null,null,null]},{"seg":"教培机构","cells":[null,[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案","plan":"","st":"none_case","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""}]}]}],null,[{"name":"培训服务","subs":[{"x":"通知服务","raw":"云触达（综合通知）","plan":"","st":"normal","prods":[{"pid":"P23","as":"云触达（综合通知）","kind":"capability","reason":"消息增值服务·消息+AI：AI 赋能云触达综合服务通知"}]},{"x":"教学服务支撑","raw":"云教育平台（未备案）","plan":"","st":"none_case","prods":[{"pid":null,"as":"云教育平台（未备案）","kind":"unlisted","reason":""}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}]]},{"seg":"教育政府","cells":[[{"name":"公共服务","subs":[{"x":"信息通知","raw":"5G行业消息（含阅信）、反诈综合服务解决方案（必达通知）","plan":"","st":"normal","prods":[{"pid":"P22","as":"5G行业消息（含阅信）","kind":"direct","reason":""},{"pid":"P16","as":"反诈综合服务解决方案（必达通知）","kind":"direct","reason":"必达通知独立备案，含触达通知/来电名片两种形态"}]}]}],null,null,null,null]}],"nItems":15,"nSub":15,"pids":["P00","P08","P09","P13","P16","P22","P23","P25"],"st":{"normal":8,"none_case":6,"pilot":0,"paused":1}},{"id":"I12","name":"融合创新","segments":["公检法司","泛X类、X警类","融通集团、监狱企业等融通下属企业"],"cols":[{"key":"公众服务","proc":"公众服务","group":"公众服务"},{"key":"办公管理/协同办公","proc":"协同办公","group":"办公管理"},{"key":"办公管理/信息系统安全","proc":"信息系统安全","group":"办公管理"},{"key":"生产管理/协同办公","proc":"协同办公","group":"办公管理"},{"key":"生产管理/信息系统安全","proc":"信息系统安全","group":"办公管理"},{"key":"售前","proc":"售前","group":"销售服务"}],"groups":[{"name":"公众服务","cols":["公众服务"]},{"name":"办公管理","cols":["办公管理/协同办公","办公管理/信息系统安全","生产管理/协同办公","生产管理/信息系统安全"]},{"name":"销售服务","cols":["售前"]}],"matrix":[{"seg":"公检法司","cells":[[{"name":"公众服务","subs":[{"x":"监狱亲情通话","raw":"实时语音流、AI语音质检","plan":"监狱通讯AI质检方案，依托AI大模型，为监狱管理、社会矫正人员管理等场景提供通话质检，实现语音转写、情绪异常监控、敏感内容识别等功能，大幅降低人力物力投入","st":"normal","prods":[{"pid":"P19","as":"实时语音流","kind":"capability","reason":"工作号·核心功能：实时语音流、实时转写"}]},{"x":"反诈治理","raw":"反诈综合服务解决方案","plan":"以反诈综合治理服务平台建设为主线，面向集团内及行业客户精细化反诈管控需求，提供覆盖“识别-预警-断诈-复通”全流程中各类场景的解决方案，助力高效管理，提升用户服务体验，降低投诉风险。","st":"normal","prods":[{"pid":"P13","as":"反诈综合服务解决方案","kind":"direct","reason":""}]},{"x":"公众通知","raw":"云触达（综合通知）、反诈综合服务解决方案（必达通知）","plan":"提供多种形态触达能力的融合方案，打造消息发布的便捷应用工具","st":"normal","prods":[{"pid":"P23","as":"云触达（综合通知）","kind":"capability","reason":"消息增值服务·消息+AI：AI 赋能云触达综合服务通知"},{"pid":"P16","as":"反诈综合服务解决方案（必达通知）","kind":"direct","reason":"必达通知独立备案，含触达通知/来电名片两种形态"}]}]}],[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"量子密讯","plan":"将量子加密技术与通信业务系统深度融合，打造安全可信的即时通讯、邮件传递及文件存储环境\n端到端通信加密，满足JD等客户高强度安全等级通讯保障需求","st":"normal","prods":[{"pid":"P10","as":"量子密讯","kind":"direct","reason":""}]},{"x":"办公邮箱","raw":"信创邮箱","plan":"提供SaaS邮箱+私有化网盘混合部署方案，支持内网应用集成，确保邮件收发稳定高效，在客户数据中心部署国产化、本地归档系统，实现全域邮件实时归档、长期存储及容灾备份，保障数据主权","st":"none_case","prods":[{"pid":"P25","as":"信创邮箱","kind":"direct","reason":"企业云邮简介明写「一站式信创邮箱解决方案」"}]}]}],[{"name":"信息系统安全","subs":[{"x":"专网准入","raw":"安全网关、安全网关（警务通SIMKey）","plan":"可信认证平台提供多因素认证、用户管理、单点登录、权限管控、风险审计功能，赋能机关单位等客户日常办公系统登录管理场景，实现用户统一身份认证访问\n在具备业界零信任安全网关所有能力的基础上，叠加运营商的号卡认证特色，实现网络身份鉴权的实名化，面向政务、公检法等客户提供5G专网安全准入、远程访问内网安全办公等场景的安全防护\n基于警务通超级SIM卡为民警提供移动警务安全认证、量子加密通信、消息必达提醒等综合服务方案，保障终端身份的真实性、信息通讯的安全性、消息推送的即时性，助力警务终端安全管理升级","st":"normal","prods":[{"pid":"P12","as":"安全网关","kind":"direct","reason":""}]},{"x":"密评密改","raw":"密码服务","plan":"提供一整套完善的密码资源池产品 + 一站式专业的密码服务体系\n为客户构建安全、合规、完善的密码服务能力，为客户系统提供高效过评的方案","st":"none_case","prods":[{"pid":"P14","as":"密码服务","kind":"direct","reason":""}]}]}],null,null,null]},{"seg":"泛X类、X警类","cells":[null,null,null,[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"量子密讯","plan":"将量子加密技术与通信业务系统深度融合，打造安全可信的即时通讯、邮件传递及文件存储环境\n端到端通信加密，满足JD等客户高强度安全等级通讯保障需求","st":"normal","prods":[{"pid":"P10","as":"量子密讯","kind":"direct","reason":""}]}]}],[{"name":"信息系统安全","subs":[{"x":"数据安全","raw":"量子安全服务平台（量子ipsec加密专线、量子无人机、抗量子中间件）","plan":"基于以量子密码服务平台和量子超级SIM卡为基础的新型量子密码能力平台，对内打造中国移动特色的量子创新应用产品，对外赋能合作伙伴打造量子应用生态，满足用户不同应用场景的加密通信需求。","st":"normal","prods":[{"pid":"P15","as":"量子安全服务平台（量子ipsec加密专线、量子无人机、抗量子中间件）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],null]},{"seg":"融通集团、监狱企业等融通下属企业","cells":[null,null,null,[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案","plan":"安全的即时消息服务+ 专业的企业通讯录服务+ 高效的智能办公应用入口","st":"none_case","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""}]}]}],null,[{"name":"客户服务","subs":[{"x":"客户跟进","raw":"工作号","plan":"为相关人员分配一个虚拟号/实体卡，提供丰富有力的通话管理手段，公私分离，既保护相关人员个人号码隐私，也避免公务变动导致联系困难","st":"normal","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"交易履约","raw":"IDaaS量子签（暂停新增）","plan":"网页版: 支持注册即用，满足通用型电子签名需求，提供批量签署、多人签署、模板签署、扫码签署等功能。\nAPI开放平台：提供标准接口，由企业平台(OA/CRM/ERP/eHR等)调用接口能力，无缝嵌入现有业务流程中，满足各场景下的电子签署协同需求。","st":"paused","prods":[{"pid":"P03","as":"IDaaS量子签（暂停新增）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"服务监管","raw":"AI语音质检","plan":"依托AI大模型，提供通话质检，实现语音转写、敏感内容识别等功能，大幅降低人力物力投入","st":"none_case","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]}]}]]}],"nItems":13,"nSub":13,"pids":["P03","P08","P09","P10","P12","P13","P14","P15","P16","P19","P23","P25"],"st":{"normal":8,"none_case":4,"pilot":0,"paused":1}},{"id":"I13","name":"集省专","segments":["集省专"],"cols":[{"key":"售前","proc":"售前","group":"销售服务"},{"key":"售后","proc":"售后","group":"销售服务"},{"key":"产品设计研发","proc":"产品设计研发","group":"生产管理"},{"key":"协同办公","proc":"协同办公","group":"生产管理"},{"key":"经营管理","proc":"经营管理","group":"生产管理"},{"key":"信息系统安全","proc":"信息系统安全","group":"生产管理"}],"groups":[{"name":"销售服务","cols":["售前","售后"]},{"name":"生产管理","cols":["产品设计研发","协同办公","经营管理","信息系统安全"]}],"matrix":[{"seg":"集省专","cells":[[{"name":"营销获客","subs":[{"x":"用户洞察","raw":"可信账号风控（经营分）","plan":"","st":"normal","prods":[{"pid":"P07","as":"可信账号风控（经营分）","kind":"direct","reason":"原表标注了能力形态限定词"}]},{"x":"APP推广","raw":"云手机（云终端ToB解决方案（特指云化应用））","plan":"","st":"normal","prods":[{"pid":"P24","as":"云手机（云终端ToB解决方案（特指云化应用））","kind":"direct","reason":"按产品主体名称归并"}]}]},{"name":"网格服务","subs":[{"x":"客户运营沟通","raw":"工作号","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""}]},{"x":"服务质量监管","raw":"工作号（录音）、AI语音质检","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号（录音）","kind":"capability","reason":"工作号·核心功能：通话录音、录音存储"}]}]}],[{"name":"装维服务","subs":[{"x":"装维沟通","raw":"工作号、消息增值服务","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号","kind":"direct","reason":""},{"pid":"P23","as":"消息增值服务","kind":"direct","reason":"按产品主体名称归并"}]},{"x":"服务质量监管","raw":"工作号（录音）、AI语音质检、工作号（满意度评价）","plan":"","st":"normal","prods":[{"pid":"P19","as":"工作号（录音）","kind":"capability","reason":"工作号·核心功能：通话录音、录音存储"}]}]}],[{"name":"账号管理","subs":[{"x":"注册登录","raw":"号码认证（一键登录）","plan":"","st":"normal","prods":[{"pid":"P00","as":"号码认证（一键登录）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]},{"name":"产品测评","subs":[{"x":"产品测评","raw":"自动化拨测能力","plan":"","st":"normal","prods":[{"pid":null,"as":"自动化拨测能力","kind":"unlisted","reason":""}]}]},{"name":"内容安全","subs":[{"x":"内容安全","raw":"内容安全管控","plan":"","st":"normal","prods":[{"pid":"P21","as":"内容安全管控","kind":"direct","reason":""}]}]},{"name":"短信运营","subs":[{"x":"行业短信治理","raw":"IDAAS行业短信端口治理、行业短信端口预检解决方案（未备案）","plan":"","st":"normal","prods":[{"pid":"P01","as":"IDAAS行业短信端口治理","kind":"capability","reason":"IDaaS 企业端口认证服务"},{"pid":null,"as":"行业短信端口预检解决方案（未备案）","kind":"unlisted","reason":""}]},{"x":"国际短信","raw":"国际短信","plan":"","st":"normal","prods":[{"pid":null,"as":"国际短信","kind":"unlisted","reason":""}]},{"x":"新消息升级","raw":"消息增值服务","plan":"","st":"normal","prods":[{"pid":"P23","as":"消息增值服务","kind":"direct","reason":"按产品主体名称归并"}]}]},{"name":"语音运营","subs":[{"x":"行业卡质检","raw":"行业卡安全卫士","plan":"","st":"normal","prods":[{"pid":null,"as":"行业卡安全卫士","kind":"unlisted","reason":""}]},{"x":"语音专线质检","raw":"AI语音质检","plan":"","st":"normal","prods":[{"pid":"P19","as":"AI语音质检","kind":"capability","reason":"原表另一处写作「AI语音质检（工作号）」"}]}]},{"name":"电渠运营","subs":[{"x":"渠道链接运营","raw":"AI+链接安全管理解决方案","plan":"","st":"none_case","prods":[{"pid":"P01","as":"AI","kind":"capability","reason":"证据：命中该产品的能力描述原文"},{"pid":null,"as":"链接安全管理解决方案","kind":"unlisted","reason":""}]}]},{"name":"网络专线运营","subs":[{"x":"专线加密","raw":"量子安全服务平台（量子专线）","plan":"","st":"normal","prods":[{"pid":"P15","as":"量子安全服务平台（量子专线）","kind":"capability","reason":"量子密码生态应用"}]}]},{"name":"专网运营","subs":[{"x":"专网认证","raw":"安全网关","plan":"","st":"normal","prods":[{"pid":"P12","as":"安全网关","kind":"direct","reason":""}]}]},{"name":"云服务运营","subs":[{"x":"政务云安全","raw":"密码服务、量子安全服务平台、超级SIM大模型安全网关","plan":"","st":"normal","prods":[{"pid":"P14","as":"密码服务","kind":"direct","reason":""},{"pid":"P15","as":"量子安全服务平台","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P17","as":"超级SIM大模型安全网关","kind":"related","reason":"同属超级SIM网关族"}]}]}],[{"name":"协同办公","subs":[{"x":"即时通讯","raw":"移动IM公有云版、移动IM私域部署解决方案、量子密讯","plan":"","st":"normal","prods":[{"pid":"P08","as":"移动IM公有云版","kind":"direct","reason":"按产品主体名称归并"},{"pid":"P09","as":"移动IM私域部署解决方案","kind":"direct","reason":""},{"pid":"P10","as":"量子密讯","kind":"direct","reason":""}]},{"x":"企业邮箱","raw":"信创邮箱","plan":"","st":"normal","prods":[{"pid":"P25","as":"信创邮箱","kind":"direct","reason":"企业云邮简介明写「一站式信创邮箱解决方案」"}]},{"x":"办公智能体","raw":"移动IM公有云版（办公机器人）","plan":"","st":"normal","prods":[{"pid":"P08","as":"移动IM公有云版（办公机器人）","kind":"direct","reason":"原表标注了能力形态限定词"}]}]}],[{"name":"智慧审计","subs":[{"x":"智慧审计","raw":"中移智审（未备案）","plan":"","st":"normal","prods":[{"pid":null,"as":"中移智审（未备案）","kind":"unlisted","reason":""}]}]},{"name":"智慧招采","subs":[{"x":"智慧招采","raw":"AI供应商异议管理平台（未备案）","plan":"","st":"normal","prods":[{"pid":null,"as":"AI供应商异议管理平台（未备案）","kind":"unlisted","reason":""}]}]}],[{"name":"信息系统安全","subs":[{"x":"密评密改","raw":"密码服务","plan":"","st":"normal","prods":[{"pid":"P14","as":"密码服务","kind":"direct","reason":""}]},{"x":"数据安全","raw":"密码服务、量子安全服务平台","plan":"","st":"normal","prods":[{"pid":"P14","as":"密码服务","kind":"direct","reason":""},{"pid":"P15","as":"量子安全服务平台","kind":"direct","reason":"按产品主体名称归并"}]},{"x":"网络安全","raw":"安全网关","plan":"","st":"normal","prods":[{"pid":"P12","as":"安全网关","kind":"direct","reason":""}]},{"x":"大模型安全","raw":"超级SIM大模型安全网关","plan":"","st":"none_case","prods":[{"pid":"P17","as":"超级SIM大模型安全网关","kind":"related","reason":"同属超级SIM网关族"}]},{"x":"IT系统统一认证","raw":"号卡可信认证平台","plan":"","st":"normal","prods":[{"pid":"P02","as":"号卡可信认证平台","kind":"related","reason":"号卡可信认证能力簇"}]}]},{"name":"反诈","subs":[{"x":"号卡反诈","raw":"反诈综合服务解决方案","plan":"","st":"normal","prods":[{"pid":"P13","as":"反诈综合服务解决方案","kind":"direct","reason":""}]}]}]]}],"nItems":29,"nSub":29,"pids":["P00","P01","P02","P07","P08","P09","P10","P12","P13","P14","P15","P17","P19","P21","P23","P24","P25"],"st":{"normal":27,"none_case":2,"pilot":0,"paused":0}},{"id":"I14","name":"住建（暂无）","segments":[],"cols":[],"groups":[],"matrix":[],"nItems":0,"nSub":0,"pids":[],"st":{"normal":0,"none_case":0,"pilot":0,"paused":0}}],"products":[{"id":"P00","name":"号码认证","display":"号码认证","note":"","biz":"智能服务","family":"移动认证","form":"SDK、JSSDK","intro":"号码认证能力提供一键登录、本机号码校验服务。\n    1、一键登录，通过运营商独有的网关鉴权能力，用户无需输入账号密码即可实现快速注册/登录。\n    2、本机号码校验，当用户输入手机号码后，自动校验与当前本机卡号是否一致，实现安全风控。","funcs":["1、一键登录：通过运营商通信网络获取用户手机SIM卡对应手机号，在用户授权的基础上，实现在APP端、H5端、PC端完成对号码的认证或一键登录、一键注册。","2、本机号码校验：应用方提供需校验的号码，通过数据网络获取应用内本机号与之比对，并返回校验结果：是或否，实现对用户本机号码的验证。"],"usecases":["1、一键登录：","（1）登录/注册场景：APP应用内登录、注册流程，提供更快捷的登录体验，同时可以避免密码撞库或短验被劫持泄露的风险。","（2）一键订购会员/套餐/道具：在用户购买应用内权益时，将购买、 权益绑定两步的合并，降低流失率。","（3）广告留资场景：通过移动认证取号能力获取用户本机号码，用户授权后给到广告主，提高广告转化率和收益。","2、本机号码校验：注册、登录、转账、查看卡号、查询密码、修改密码、生活缴费、个人征信查询、免密查询开通，快捷支付的签约、修改、解约环节、提升额度、修改电子邮箱、修改地址信息、修改关系信息、修改职业信息、卡片进度查询、更换设备登录、卡片激活、快速还款、自动还款设置等场景。"],"blob":"号码认证能力提供一键登录、本机号码校验服务。     1、一键登录，通过运营商独有的网关鉴权能力，用户无需输入账号密码即可实现快速注册/登录。     2、本机号码校验，当用户输入手机号码后，自动校验与当前本机卡号是否一致，实现安全风控。1、一键登录：通过运营商通信网络获取用户手机SIM卡对应手机号，在用户授权的基础上，实现在APP端、H5端、PC端完成对号码的认证或一键登录、一键注册。     2、本机号码校验：应用方提供需校验的号码，通过数据网络获取应用内本机号与之比对，并返回校验结果：是或否，实现对用户本机号码的验证。1、一键登录：     （1）登录/注册场景：APP应用内登录、注册流程，提供更快捷的登录体验，同时可以避免密码撞库或短验被劫持泄露的风险。     （2）一键订购会员/套餐/道具：在用户购买应用内权益时，将购买、 权益绑定两步的合并，降低流失率。     （3）广告留资场景：通过移动认证取号能力获取用户本机号码，用户授权后给到广告主，提高广告转化率和收益。     2、本机号码校验：注册、登录、转账、查看卡号、查询密码、修改密码、生活缴费、个人征信查询、免密查询开通，快捷支付的签约、修改、解约环节、提升额度、修改电子邮箱、修改地址信息、修改关系信息、修改职业信息、卡片进度查询、更换设备登录、卡片激活、快速还款、自动还款设置等场景。","industries":["互联网","金融保险","农业文宣","制造","电商","交通","物流","党政","连锁商业","医卫","能源","教育","集省专"],"nRef":37},{"id":"P01","name":"IDaaS","display":"IDaaS","note":"","biz":"智能服务","family":"移动认证","form":"API、H5、WEB","intro":"IDaaS（Identity-as-a-Service）是以手机号码账号为核心的账号管理解决方案，融合了号卡、密码、大数据、数字证书、区块链、电子签名等能力，可实现企业的人、设备和应用安全连接，提供统一的认证管理、账号管理、风控管理、证书与签名管理、企业端口认证服务、通话通证、数字凭证等服务。","funcs":["1、提供企业账号管理和访问控制服务，为企业提供统一的用户管理、认证管理、权限配置和审计风控服务。","2、可信账号服务（C-IDaaS）：通过整合移动认证和可信认证功能，提供账号认证、账号风控、可信授权、可信链接管理和账号隐私保护等能力，满足企业和个人多场景、多层次的账号管理需求。","3.一站式认证服务：提供一整套2B2C的认证授权服务，可灵活配置认证方式（如号卡认证、身份认证、人脸认证、工商要素认证等），企业、用户可在办理页（H5/WEB）完成认证登记，并使用企业/个人证书完成认证授权，可记录完整认证授权链作为凭证，保障线上办理有迹可循。","4.IDaaS通话：面向客户电话宣传、推广场景提供可信名片、可信订阅、可信视频通知和数智人AI通话等服务，提升通话可信度和通话业务转化。","5.IDaaS行业短信端口治理：提供消息端口实名、端口实名加V、AI签名治理等服务，实现消息及通话端口可信、用户敢点敢用，重塑消息及通话价值，提升点击率、转化率。","6.IDaaS签名：提供全生命周期的数字证书认证与电子签名服务，实现业务流程线上化、电子化，助力构建绿色高效的数字化办公生态。"],"usecases":["1、可对接互联网综合门户、企业业务域系统、运维域系统和互联网域SaaS应用，可服务企业内部用户、外部客户和IT第三方人员等各类用户，建设企业内部的权威用户账号中心，打通身份孤岛，实现统一的账号管理。","2、线上化业务办理场景：开通业务时，可提供从身份认证即入户-合同签名存证-办理成功的一站式业务办理服务。","3、账号登录、注册、支付场景：为业务提供以手机号为ID的账号服务，可使用多种认证方式在登录、注册、功能使用、支付等场景使用。","4、个性化的认证场景：熟悉运营商业务规则，为集团、分省提供个性化、高效化的认证服务，如端口核验、工作号认证等。","5、企业营销场景：客户完成认证后可使用增值服务，在短信、通话场景使用可信端口实名认证、可信通话等服务，展示企业品牌信息，提高品牌价值，促进营销转化。","6、企业外呼、用户通话场景：升级通话服务，实现通话前实名号显、通话中身份展示、通话后业务办理，提高通话接通率、转化率。","7、短信服务场景：短信端口升级，短信端口实名展示企业名称及logo的权威认证信息，提高端口可信度、点击率、转化率。"],"blob":"IDaaS（Identity-as-a-Service）是以手机号码账号为核心的账号管理解决方案，融合了号卡、密码、大数据、数字证书、区块链、电子签名等能力，可实现企业的人、设备和应用安全连接，提供统一的认证管理、账号管理、风控管理、证书与签名管理、企业端口认证服务、通话通证、数字凭证等服务。1、提供企业账号管理和访问控制服务，为企业提供统一的用户管理、认证管理、权限配置和审计风控服务。     2、可信账号服务（C-IDaaS）：通过整合移动认证和可信认证功能，提供账号认证、账号风控、可信授权、可信链接管理和账号隐私保护等能力，满足企业和个人多场景、多层次的账号管理需求。     3.一站式认证服务：提供一整套2B2C的认证授权服务，可灵活配置认证方式（如号卡认证、身份认证、人脸认证、工商要素认证等），企业、用户可在办理页（H5/WEB）完成认证登记，并使用企业/个人证书完成认证授权，可记录完整认证授权链作为凭证，保障线上办理有迹可循。     4.IDaaS通话：面向客户电话宣传、推广场景提供可信名片、可信订阅、可信视频通知和数智人AI通话等服务，提升通话可信度和通话业务转化。     5.IDaaS行业短信端口治理：提供消息端口实名、端口实名加V、AI签名治理等服务，实现消息及通话端口可信、用户敢点敢用，重塑消息及通话价值，提升点击率、转化率。     6.IDaaS签名：提供全生命周期的数字证书认证与电子签名服务，实现业务流程线上化、电子化，助力构建绿色高效的数字化办公生态。1、可对接互联网综合门户、企业业务域系统、运维域系统和互联网域SaaS应用，可服务企业内部用户、外部客户和IT第三方人员等各类用户，建设企业内部的权威用户账号中心，打通身份孤岛，实现统一的账号管理。     2、线上化业务办理场景：开通业务时，可提供从身份认证即入户-合同签名存证-办理成功的一站式业务办理服务。     3、账号登录、注册、支付场景：为业务提供以手机号为ID的账号服务，可使用多种认证方式在登录、注册、功能使用、支付等场景使用。     4、个性化的认证场景：熟悉运营商业务规则，为集团、分省提供个性化、高效化的认证服务，如端口核验、工作号认证等。     5、企业营销场景：客户完成认证后可使用增值服务，在短信、通话场景使用可信端口实名认证、可信通话等服务，展示企业品牌信息，提高品牌价值，促进营销转化。     6、企业外呼、用户通话场景：升级通话服务，实现通话前实名号显、通话中身份展示、通话后业务办理，提高通话接通率、转化率。     7、短信服务场景：短信端口升级，短信端口实名展示企业名称及logo的权威认证信息，提高端口可信度、点击率、转化率。","industries":["互联网","电商","医卫","集省专"],"nRef":7},{"id":"P02","name":"认证大数据","display":"认证大数据","note":"","biz":"智能服务","family":"移动认证","form":"API、JSSDK、SDK","intro":"以号码认证能力为基础，结合运营商大数据、电子签名、证据保全、安全基座等能力，围绕认证、营销、安全等场景提供标签、模型、洞察报告、精准营销、大数据平台等形式的大数据增值服务。","funcs":["1、可信账号风控：结合大数据标签与AI算法模型能力，围绕账号注册、登录、营销、交易等环节进行风险识别，包括账号风险识别、位置风险识别、设备风险识别、模型分等能力。","2、智慧营销：结合认证授权取号、智慧认证大数据及5G消息触达能力，为行业客户提供目标用户筛选、多种形态消息下发、实时智能推荐等功能。","3、终端洞察报告：结合用户的基础特征、终端属性、通信用量、偏好属性等维度，从用户分布、变化趋势等角度输出数据报表或洞察报告","4、数据资产钱包：通过统一的实名手机号作为数据管理入口，保障身份可信；基于超级sim卡的个人私钥对授权凭证签名确保授权可信；通过区块链平台实现数据可信存储，实现数据可信流通。"],"usecases":["1、可信账号风控：","（1）登录/注册场景：在用户登录/注册过程中，判断当前账号的登录设备、所在位置是否存在风险，降低账号盗用风险。","（2）营销风控场景：在消费转账、权益发放等环节中，针对账号、设备、位置等方面进行风险识别，并基于模型分数据提供业务决策依据。","2、智慧营销：在产品推广、用户召回、信息调研、电商引流等精准营销场景中提供目标用户筛选、5G消息触达的服务，帮助行业客户实现精细化的用户运营。","3、终端洞察报告：在行业调研、用户分析等场景中为终端厂商、咨询机构等提供市场分析及用户需求变化趋势报告，为运营决策提供数据支撑。","4、数据资产钱包：在企业信贷、医疗数据共享、信息助填等场景中提供可信可控的信息核验、数据共享等服务，促进数据的合规供给，保障个人数据权益，提升数据监管保护水平。"],"blob":"以号码认证能力为基础，结合运营商大数据、电子签名、证据保全、安全基座等能力，围绕认证、营销、安全等场景提供标签、模型、洞察报告、精准营销、大数据平台等形式的大数据增值服务。1、可信账号风控：结合大数据标签与AI算法模型能力，围绕账号注册、登录、营销、交易等环节进行风险识别，包括账号风险识别、位置风险识别、设备风险识别、模型分等能力。     2、智慧营销：结合认证授权取号、智慧认证大数据及5G消息触达能力，为行业客户提供目标用户筛选、多种形态消息下发、实时智能推荐等功能。     3、终端洞察报告：结合用户的基础特征、终端属性、通信用量、偏好属性等维度，从用户分布、变化趋势等角度输出数据报表或洞察报告     4、数据资产钱包：通过统一的实名手机号作为数据管理入口，保障身份可信；基于超级sim卡的个人私钥对授权凭证签名确保授权可信；通过区块链平台实现数据可信存储，实现数据可信流通。1、可信账号风控：     （1）登录/注册场景：在用户登录/注册过程中，判断当前账号的登录设备、所在位置是否存在风险，降低账号盗用风险。     （2）营销风控场景：在消费转账、权益发放等环节中，针对账号、设备、位置等方面进行风险识别，并基于模型分数据提供业务决策依据。     2、智慧营销：在产品推广、用户召回、信息调研、电商引流等精准营销场景中提供目标用户筛选、5G消息触达的服务，帮助行业客户实现精细化的用户运营。     3、终端洞察报告：在行业调研、用户分析等场景中为终端厂商、咨询机构等提供市场分析及用户需求变化趋势报告，为运营决策提供数据支撑。     4、数据资产钱包：在企业信贷、医疗数据共享、信息助填等场景中提供可信可控的信息核验、数据共享等服务，促进数据的合规供给，保障个人数据权益，提升数据监管保护水平。","industries":["互联网","金融保险","农业文宣","电商","党政","医卫","集省专"],"nRef":10},{"id":"P03","name":"IDaaS量子签","display":"IDaaS量子签","note":"","biz":"智能服务","family":"移动认证","form":"H5、WEB、微信小程序、API、本地化","intro":"为政府机构、企事业单位及专业公司提供基于国密算法和量子技术的高安全性身份认证与电子签名解决方案，重点服务于政务办公、行政审批及公共服务等场景，有效解决了当前数字化转型中存在的办公效率低下、审批流程冗长等痛点，助力智能化政务服务。","funcs":["身份认证：采用多方位多要素+AI技术实现全方位身份核验，可广泛应用于各种需要验证个人、机构的身份信息核验认证场景，确保用户或机构身份的真实性和安全性，为各种在线服务提供可靠的保障。","数字证书：依托运营商独有的超级SIM卡的硬介质认证优势，针对不同安全等级应用场景，由多源权威机构签发卡证书和云证书，满足最高级别硬件证书认证要求，实现数字证书全生命周期管理服务。","电子签名：具备号卡特色的全生命周期电子签名能力，提供高效、安全且具备法律效力，满足密评密改政策的签约服务，保证签约合同具有司法效应，签约过程可追溯、抗抵赖。"],"usecases":["为政府机构、企事业单位及专业公司提供基于国密算法和量子技术的高安全性身份认证与电子签名解决方案，重点服务于政务办公、行政审批及公共服务等场景，有效解决了当前数字化转型中存在的办公效率低下、审批流程冗长等痛点，助力智能化政务服务。"],"blob":"为政府机构、企事业单位及专业公司提供基于国密算法和量子技术的高安全性身份认证与电子签名解决方案，重点服务于政务办公、行政审批及公共服务等场景，有效解决了当前数字化转型中存在的办公效率低下、审批流程冗长等痛点，助力智能化政务服务。身份认证：采用多方位多要素+AI技术实现全方位身份核验，可广泛应用于各种需要验证个人、机构的身份信息核验认证场景，确保用户或机构身份的真实性和安全性，为各种在线服务提供可靠的保障。     数字证书：依托运营商独有的超级SIM卡的硬介质认证优势，针对不同安全等级应用场景，由多源权威机构签发卡证书和云证书，满足最高级别硬件证书认证要求，实现数字证书全生命周期管理服务。     电子签名：具备号卡特色的全生命周期电子签名能力，提供高效、安全且具备法律效力，满足密评密改政策的签约服务，保证签约合同具有司法效应，签约过程可追溯、抗抵赖。为政府机构、企事业单位及专业公司提供基于国密算法和量子技术的高安全性身份认证与电子签名解决方案，重点服务于政务办公、行政审批及公共服务等场景，有效解决了当前数字化转型中存在的办公效率低下、审批流程冗长等痛点，助力智能化政务服务。","industries":["连锁商业","医卫","融合创新"],"nRef":4},{"id":"P04","name":"账号无忧（二次号）","display":"账号无忧","note":"二次号","biz":"智能服务","family":"移动认证","form":"API","intro":"二次号查询服务通过识别应用注册时间及用户入网时间，判别用户是否为二次放号用户，判断是否存在账号风险，从而解决新号主无法注册或原号主的账户资产受到损害，用户信息错发漏发等问题，减少用户投诉。","funcs":["通过识别应用注册时间及用户入网时间，判别用户是否为二次放号用户，判断是否存在账号风险。"],"usecases":["1、新用户注册：在注册、登录环节进行账号查询，如判别为二次号用户，根据查询结果重新分配账号ID，并对手机号与旧账号进行解绑。","2、沉默/高危营销挽留：对于近三月/半年不活跃用户，根据二次号查询情况开展业务逻辑，是二次号进行账号解绑并下发拉新活动，非二次号推送营销挽留短信。","3、贷后预留号码跟踪：企业传入预留号码与办理时间，如果判断为二次号，则说明当前机主和贷款人不一致，贷款人有失联风险，需及时采取措施，且避免对新号主造成骚扰。"],"blob":"二次号查询服务通过识别应用注册时间及用户入网时间，判别用户是否为二次放号用户，判断是否存在账号风险，从而解决新号主无法注册或原号主的账户资产受到损害，用户信息错发漏发等问题，减少用户投诉。通过识别应用注册时间及用户入网时间，判别用户是否为二次放号用户，判断是否存在账号风险。1、新用户注册：在注册、登录环节进行账号查询，如判别为二次号用户，根据查询结果重新分配账号ID，并对手机号与旧账号进行解绑。     2、沉默/高危营销挽留：对于近三月/半年不活跃用户，根据二次号查询情况开展业务逻辑，是二次号进行账号解绑并下发拉新活动，非二次号推送营销挽留短信。     3、贷后预留号码跟踪：企业传入预留号码与办理时间，如果判断为二次号，则说明当前机主和贷款人不一致，贷款人有失联风险，需及时采取措施，且避免对新号主造成骚扰。","industries":["互联网","金融保险","电商"],"nRef":5},{"id":"P05","name":"UAID","display":"UAID","note":"","biz":"智能服务","family":"移动认证","form":"API、JSSDK、SDK","intro":"UAID（Uniform Anonymous Identifier）是中国移动推出的统一用户匿名ID，基于运营商网络能力及大数据风控运算能力生成的唯一ID，确保用户信息脱敏且不可回溯，更具稳定性、唯一性，帮助业务方实现风险识别、营销风控等业务开展。","funcs":["基于运营商网络能力及大数据风控运算能力生成的唯一ID，确保用户信息脱敏且不可回溯，更具稳定性、唯一性。"],"usecases":["1、换机识别场景","解决方案：可根据UAID准确校验用户为“新增用户”或者“更换终端的老用”，快速匹配同步用户历史数据，优化精准推荐策略，提升新老用户留存率。","2、场景营销场景","解决方案：通过移动认证UAID实现多场景用户关联（实现ID-MAPPING映射），企业可对各渠道场景用户标识进行统一，实现统一用户分析及营销。","3、风险识别场景","解决方案：通过移动认证UAID，有效识别判断参与用户，防止有限的资源被无价值用户占用。"],"blob":"UAID（Uniform Anonymous Identifier）是中国移动推出的统一用户匿名ID，基于运营商网络能力及大数据风控运算能力生成的唯一ID，确保用户信息脱敏且不可回溯，更具稳定性、唯一性，帮助业务方实现风险识别、营销风控等业务开展。基于运营商网络能力及大数据风控运算能力生成的唯一ID，确保用户信息脱敏且不可回溯，更具稳定性、唯一性。1、换机识别场景     解决方案：可根据UAID准确校验用户为“新增用户”或者“更换终端的老用”，快速匹配同步用户历史数据，优化精准推荐策略，提升新老用户留存率。     2、场景营销场景     解决方案：通过移动认证UAID实现多场景用户关联（实现ID-MAPPING映射），企业可对各渠道场景用户标识进行统一，实现统一用户分析及营销。     3、风险识别场景     解决方案：通过移动认证UAID，有效识别判断参与用户，防止有限的资源被无价值用户占用。","industries":["互联网","金融保险","电商","交通"],"nRef":9},{"id":"P06","name":"行业洞察报告","display":"行业洞察报告","note":"","biz":"智能服务","family":"移动认证","form":"报告类","intro":"基于中国移动全网的终端、位置和上网行为等数据，提供终端增量存量及流动分析、人群价值画像分析等行业数据报告。","funcs":["基于运营商大数据的终端设备信息、上网行为信息等数据进行统计分析，由指定统计周期及维度组合形成数据分析报告，通过多维度对比分析，精准洞察市场及用户变化趋势。"],"usecases":["行业洞察报告是基于中国移动全网用户特征研发推出的大数据产品。通过对各行业用户的分析研究，全面观测用户分布、及时掌握用户和市场发展现状及变化趋势，为运营、分析人员提供精准的行业数据解读。"],"blob":"基于中国移动全网的终端、位置和上网行为等数据，提供终端增量存量及流动分析、人群价值画像分析等行业数据报告。基于运营商大数据的终端设备信息、上网行为信息等数据进行统计分析，由指定统计周期及维度组合形成数据分析报告，通过多维度对比分析，精准洞察市场及用户变化趋势。行业洞察报告是基于中国移动全网用户特征研发推出的大数据产品。通过对各行业用户的分析研究，全面观测用户分布、及时掌握用户和市场发展现状及变化趋势，为运营、分析人员提供精准的行业数据解读。","industries":["互联网","金融保险","电商","交通","连锁商业"],"nRef":12},{"id":"P07","name":"可信账号风控","display":"可信账号风控","note":"","biz":"智能服务","family":"移动认证","form":"软件平台：本地化、SaaS平台、原子能力：API","intro":"将移动认证SDK升级为用户行为风险的探针，发挥6万个APP的接入规模优势，打造“软件-模型-数据”一体化，“认证-识别-处置”全流程的风控解决方案。","funcs":["1. 注册登录风险识别：通过多维度数据分析，精准识别异常注册和登录行为，有效防范账号被盗用、恶意注册等风险，保障用户账号安全。","2. 营销反欺诈识别：实时监测营销活动中的异常行为，精准识别虚假用户、刷单套利等欺诈行为，确保营销资源精准投放，提升营销效果和资金使用效率。","3. 电信网络反诈识别：利用大数据和智能算法，对电信网络诈骗行为进行实时监测和预警，快速识别诈骗电话、短信和钓鱼链接，保护用户财产安全。","4. 广告流量反作弊识别：精准识别广告流量中的虚假点击、恶意刷量等作弊行为，确保广告主的投放效果真实可靠，提升广告投放回报率。"],"usecases":["1、可信账号风控平台：打包“平台-模型-数据”销售，以本地化/Saas化平台为载体，结合认证风控SDK配套的模型策略库、号码大数据画像能力，为客户提供账号风险识别、可视化配置与分析服务。","2、风控原子能力：提供手机号码的多维度画像标签，帮助客户补齐号码的历史风险画像能力。","（1）自有数据能力：质量分、经营分、关联认证、账号新号核验","（2）生态数据能力：账号黑产风险识别","3、智能推荐能力：基于广告虚假流量的识别结果提供智能精准推荐服务，提升广告投流效果。"],"blob":"将移动认证SDK升级为用户行为风险的探针，发挥6万个APP的接入规模优势，打造“软件-模型-数据”一体化，“认证-识别-处置”全流程的风控解决方案。1. 注册登录风险识别：通过多维度数据分析，精准识别异常注册和登录行为，有效防范账号被盗用、恶意注册等风险，保障用户账号安全。 2. 营销反欺诈识别：实时监测营销活动中的异常行为，精准识别虚假用户、刷单套利等欺诈行为，确保营销资源精准投放，提升营销效果和资金使用效率。 3. 电信网络反诈识别：利用大数据和智能算法，对电信网络诈骗行为进行实时监测和预警，快速识别诈骗电话、短信和钓鱼链接，保护用户财产安全。 4. 广告流量反作弊识别：精准识别广告流量中的虚假点击、恶意刷量等作弊行为，确保广告主的投放效果真实可靠，提升广告投放回报率。1、可信账号风控平台：打包“平台-模型-数据”销售，以本地化/Saas化平台为载体，结合认证风控SDK配套的模型策略库、号码大数据画像能力，为客户提供账号风险识别、可视化配置与分析服务。 2、风控原子能力：提供手机号码的多维度画像标签，帮助客户补齐号码的历史风险画像能力。 （1）自有数据能力：质量分、经营分、关联认证、账号新号核验 （2）生态数据能力：账号黑产风险识别 3、智能推荐能力：基于广告虚假流量的识别结果提供智能精准推荐服务，提升广告投流效果。","industries":["互联网","金融保险","农业文宣","制造","电商","交通","集省专"],"nRef":23},{"id":"P08","name":"移动IM公有云版（含AI通信助手）","display":"移动IM公有云版","note":"含AI通信助手","biz":"智能服务","family":"移动IM","form":"WEB、API","intro":"移动提供一整套即时通信基础能力，涵盖客户端、SDK及服务端API多种产品形态。同时，提供AI特色功能、办公应用等增值功能，满足不同行业客户使用需求。","funcs":["1、即时通信基础功能：提供轻度定制化的即时通信产品。涵盖消息、群组、通讯录等功能","2、通知强触达：综合通知、快通知、智能外呼、工作号双呼、公费会议、公费短信、语音呼出api能力、工作套包等标准应用","3、AI能力：AI办公助理、AI商务助手"],"usecases":["移动IM公有云面向2类客户人群提供4种不同的产品服务","1、公有版即时通信办公软件：移动IM公有云版面向数字化转型不足、预算有限的党政军单位、国有企业客户，提供公有云版本的即时通信通解决方案，助力企业数字化转型。","2、通信资源能力开放：面向有通知、通话需求的企业客户，提供快通知、公费会议、公费短信、综合通知、工作套包等标准应用和语音呼出api能力，满足各类客户远程通知、通话需求。","3、AI能力：构建AI能力商城，并支持AI应用、AI插件、AI数字员工在能力商城进行展示及订购。","4、权益类产品：主要针对公报未满的集团个人成员，面向集团客户提供企业权益或个人权益。"],"blob":"移动提供一整套即时通信基础能力，涵盖客户端、SDK及服务端API多种产品形态。同时，提供AI特色功能、办公应用等增值功能，满足不同行业客户使用需求。1、即时通信基础功能：提供轻度定制化的即时通信产品。涵盖消息、群组、通讯录等功能     2、通知强触达：综合通知、快通知、智能外呼、工作号双呼、公费会议、公费短信、语音呼出api能力、工作套包等标准应用     3、AI能力：AI办公助理、AI商务助手移动IM公有云面向2类客户人群提供4种不同的产品服务     1、公有版即时通信办公软件：移动IM公有云版面向数字化转型不足、预算有限的党政军单位、国有企业客户，提供公有云版本的即时通信通解决方案，助力企业数字化转型。     2、通信资源能力开放：面向有通知、通话需求的企业客户，提供快通知、公费会议、公费短信、综合通知、工作套包等标准应用和语音呼出api能力，满足各类客户远程通知、通话需求。     3、AI能力：构建AI能力商城，并支持AI应用、AI插件、AI数字员工在能力商城进行展示及订购。     4、权益类产品：主要针对公报未满的集团个人成员，面向集团客户提供企业权益或个人权益。","industries":["金融保险","交通","党政","连锁商业","医卫","能源","教育","融合创新","集省专"],"nRef":15},{"id":"P09","name":"移动IM私域部署解决方案","display":"移动IM私域部署解决方案","note":"","biz":"智能服务","family":"移动IM","form":"API","intro":"移动IM私域部署解决方案基于央企自研核心架构的即时通讯服务，安全可靠且功能全面。根据客户定制化需求，提供多端定制化IM办公能力系统，保障聊天数据、用户信息、内外部接口调用、端到端传输的安全，以最贴合客户所需场景的私域解决方案为客户数字化信息安全保驾护航。","funcs":["1、安全强大的消息能力底座：基于大容量、高并发的平台，具备安全可靠的传输机制，支持国密级别加密，满足企业安全沟通需要。","2、多方式加密通信能力：支持通过将国密算法、量子加密等加密能力与即时通讯技术深度结合，提供加密语音通话、加密即时消息等安全服务。","3、私域AI能力：基于大模型，结合RAG和Agent技术，打造私域场景下更轻便、灵活、易于部署的企业私域AI应用。提供知识问答、信息收集、待办提醒等企业专属综合性支撑服务。","4、全方位国产化适配：可以支持适配主流的国产芯片、中间件、操作系统、数据库，满足多样化的部署环境要求。","5、标准组织关系链管理：支持百万级企业通讯录实时同步，也可满足大型企业的定制化关系链管理需求。","6、开放可扩展的应用生态：为客户提供丰富的原生组件和IM能力开放接口，实现客户业务系统与IM融合，构建新业务生态。"],"usecases":["面向有高安全要求的企业在线办公场景，提供产品功能完备的私域解决方案。根据客户定制化需求，提供多端定制化IM办公系统或者SDK能力输出，保障聊天数据、用户信息安全，为数字化信息安全保驾护航。"],"blob":"移动IM私域部署解决方案基于央企自研核心架构的即时通讯服务，安全可靠且功能全面。根据客户定制化需求，提供多端定制化IM办公能力系统，保障聊天数据、用户信息、内外部接口调用、端到端传输的安全，以最贴合客户所需场景的私域解决方案为客户数字化信息安全保驾护航。1、安全强大的消息能力底座：基于大容量、高并发的平台，具备安全可靠的传输机制，支持国密级别加密，满足企业安全沟通需要。     2、多方式加密通信能力：支持通过将国密算法、量子加密等加密能力与即时通讯技术深度结合，提供加密语音通话、加密即时消息等安全服务。     3、私域AI能力：基于大模型，结合RAG和Agent技术，打造私域场景下更轻便、灵活、易于部署的企业私域AI应用。提供知识问答、信息收集、待办提醒等企业专属综合性支撑服务。     4、全方位国产化适配：可以支持适配主流的国产芯片、中间件、操作系统、数据库，满足多样化的部署环境要求。     5、标准组织关系链管理：支持百万级企业通讯录实时同步，也可满足大型企业的定制化关系链管理需求。     6、开放可扩展的应用生态：为客户提供丰富的原生组件和IM能力开放接口，实现客户业务系统与IM融合，构建新业务生态。面向有高安全要求的企业在线办公场景，提供产品功能完备的私域解决方案。根据客户定制化需求，提供多端定制化IM办公系统或者SDK能力输出，保障聊天数据、用户信息安全，为数字化信息安全保驾护航。","industries":["金融保险","交通","党政","连锁商业","医卫","能源","教育","融合创新","集省专"],"nRef":14},{"id":"P10","name":"量子密讯","display":"量子密讯","note":"","biz":"智能服务","family":"移动IM","form":"APP","intro":"量子通信技术与互联网VoIP语音通话技术结合打造的一款加密即时通讯软件APP，基于量子安全密码服务平台和量子超级SIM卡实现对语音、图文、视频等信息的加密，具备量子加密即时消息、量子加密通话等功能，能有效防止信息泄露，保障用户通信安全。","funcs":["1、量子加密即时消息","2、量子加密通话","3、内部文件功能","4、聊天限制","5、工作台接入智能考勤、日程等功能。"],"usecases":["量子安全通话与办公、警务通安全接入、加密通信等场景"],"blob":"量子通信技术与互联网VoIP语音通话技术结合打造的一款加密即时通讯软件APP，基于量子安全密码服务平台和量子超级SIM卡实现对语音、图文、视频等信息的加密，具备量子加密即时消息、量子加密通话等功能，能有效防止信息泄露，保障用户通信安全。1、量子加密即时消息 2、量子加密通话 3、内部文件功能 4、聊天限制 5、工作台接入智能考勤、日程等功能。量子安全通话与办公、警务通安全接入、加密通信等场景","industries":["党政","能源","融合创新","集省专"],"nRef":6},{"id":"P11","name":"权益及两级运营","display":"权益及两级运营","note":"","biz":"智能服务","family":"权益中心、小移商盟","form":"私有化部署","intro":"为省公司提供包括各一级产品及权益、场景化运营平台本地化服务，满足原子能力接入、资源管理、能力集成、产品融合、用户服务等全方位能力支持。","funcs":["1、实现原子能力的接入，并支持能力的相关属性配置和上下架管理；","2、支持能力融合打包和调用管理，定制化C端及运营B端服务流程和界面，满足不同场景融合运营需要；","3、配套提供系统管理、大屏展示、对账结算管理等服务功能。"],"usecases":["基于集团公司权益两级运营规划，面向省公司权益运营场景提供包括各一级产品及权益在内的二级运营平台本地化服务，能够按照省公司能力拉通、产品融合需要，开展单能力、单产品、跨能力融合产品服务和运营流程本地化设计实现。"],"blob":"为省公司提供包括各一级产品及权益、场景化运营平台本地化服务，满足原子能力接入、资源管理、能力集成、产品融合、用户服务等全方位能力支持。1、实现原子能力的接入，并支持能力的相关属性配置和上下架管理；     2、支持能力融合打包和调用管理，定制化C端及运营B端服务流程和界面，满足不同场景融合运营需要；     3、配套提供系统管理、大屏展示、对账结算管理等服务功能。基于集团公司权益两级运营规划，面向省公司权益运营场景提供包括各一级产品及权益在内的二级运营平台本地化服务，能够按照省公司能力拉通、产品融合需要，开展单能力、单产品、跨能力融合产品服务和运营流程本地化设计实现。","industries":[],"nRef":0},{"id":"P12","name":"安全网关","display":"安全网关","note":"","biz":"通信服务","family":"超级SIM","form":"web、API、AppSDK","intro":"超级SIM安全网关是以“手机号+SIM卡”实名制通信身份认证体系为核心的安全访问控制系统，将应用层与网络层分离，以达到动态风险识别与访问通道隔离的效果。其以数字身份为核心进行网络安全策略控制，解决传统防护手段以网络位置为核心所存在的策略粗放缺陷，实现了“目标系统隐身化，访问流量实名化” 。","funcs":["1、增强号卡认证：安全网关确保仅持有对应SIM卡的终端能完成认证，通过电信级身份认证保障用户身份真实，实现访问行为可溯源。","2、动态访问控制：结合超级SIM认证，动态调整访问策略，即时阻断风险访问，提供全链路身份可追溯的动态安全防护。","3、BS应用管理与代理访问：安全网关提供直观管理界面，便于远程配置与监控，同时基于反向代理功能优化客户端与服务器间的请求处理。","4、SaaS化：支持SAAS订阅服务，简化部署，升级账号体系与数据安全措施，提升数据安全。","5、短链安全防护：支持消息业务平台自动化注册与安全纳管短链流量，提升接入效率与业务访问安全，优化用户体验。"],"usecases":["1、无边界应用（如公网应用）防护","2、CS到BS应用迁移","3、零信任业务改造","4、波动网络快速访问","5、短链访问防护"],"blob":"超级SIM安全网关是以“手机号+SIM卡”实名制通信身份认证体系为核心的安全访问控制系统，将应用层与网络层分离，以达到动态风险识别与访问通道隔离的效果。其以数字身份为核心进行网络安全策略控制，解决传统防护手段以网络位置为核心所存在的策略粗放缺陷，实现了“目标系统隐身化，访问流量实名化” 。1、增强号卡认证：安全网关确保仅持有对应SIM卡的终端能完成认证，通过电信级身份认证保障用户身份真实，实现访问行为可溯源。     2、动态访问控制：结合超级SIM认证，动态调整访问策略，即时阻断风险访问，提供全链路身份可追溯的动态安全防护。     3、BS应用管理与代理访问：安全网关提供直观管理界面，便于远程配置与监控，同时基于反向代理功能优化客户端与服务器间的请求处理。     4、SaaS化：支持SAAS订阅服务，简化部署，升级账号体系与数据安全措施，提升数据安全。     5、短链安全防护：支持消息业务平台自动化注册与安全纳管短链流量，提升接入效率与业务访问安全，优化用户体验。1、无边界应用（如公网应用）防护     2、CS到BS应用迁移     3、零信任业务改造     4、波动网络快速访问     5、短链访问防护","industries":["金融保险","交通","党政","医卫","能源","融合创新","集省专"],"nRef":9},{"id":"P13","name":"反诈综合服务解决方案","display":"反诈综合服务解决方案","note":"","biz":"通信服务","family":"超级SIM","form":"WEB、H5、API","intro":"融合号、卡、消息、通话、大数据、AI等资源禀赋，打造运营商特色的反诈综合治理服务解决方案","funcs":["1、号卡人机校验：降低各省市移动涉案号码数量和涉案排名压力，支持在疑似涉诈号码关停前或检测到用户卡换终端时，发送必达通知并拉起实人认证校验，验证通过正常使用，验证失败按规则关停。","2、反诈预警：助力省市公司和行业反诈预警劝阻，形成预警、断卡、赋能到位的反诈方案，有效降低预警反诈压力。","3、特殊人群反诈：针对银发群体和高校学生，联合省公司共建产品，推出来电反诈骗顶警、异常地理位置查询及位置出入智能提醒等服务，保障老人和在校学生的通信安全和位置安全。","4、必达通知：基于超级SIM卡的通知能力，面向关键信息触达领域和来电名片场景，自主创新打造了以“高优先级显示、高感知提醒、阅读状态能反馈、信息通知能交互”的差异化必达通知服务，让每一条关键消息都能触达用户。结合语音通知，保障重要消息送达到位。"],"usecases":["面向来电名片、应急预警、政务通知、健康放号保障、内部业务涉诈治理、反诈预警、可信通信、等场景提供反诈解决方案"],"blob":"融合号、卡、消息、通话、大数据、AI等资源禀赋，打造运营商特色的反诈综合治理服务解决方案1、号卡人机校验：降低各省市移动涉案号码数量和涉案排名压力，支持在疑似涉诈号码关停前或检测到用户卡换终端时，发送必达通知并拉起实人认证校验，验证通过正常使用，验证失败按规则关停。     2、反诈预警：助力省市公司和行业反诈预警劝阻，形成预警、断卡、赋能到位的反诈方案，有效降低预警反诈压力。     3、特殊人群反诈：针对银发群体和高校学生，联合省公司共建产品，推出来电反诈骗顶警、异常地理位置查询及位置出入智能提醒等服务，保障老人和在校学生的通信安全和位置安全。     4、必达通知：基于超级SIM卡的通知能力，面向关键信息触达领域和来电名片场景，自主创新打造了以“高优先级显示、高感知提醒、阅读状态能反馈、信息通知能交互”的差异化必达通知服务，让每一条关键消息都能触达用户。结合语音通知，保障重要消息送达到位。面向来电名片、应急预警、政务通知、健康放号保障、内部业务涉诈治理、反诈预警、可信通信、等场景提供反诈解决方案","industries":["互联网","金融保险","电商","教育","融合创新","集省专"],"nRef":9},{"id":"P14","name":"密码服务","display":"密码服务","note":"","biz":"通信服务","family":"超级SIM","form":"私有化部署（WEB、SDK、API等）","intro":"超级SIM国密资源池是基于超级SIM号卡安全能力、云计算技术和密码技术结合，实现密码服务的按需搭建、安全隔离、弹性配置、统一接口、集中运维、监督管理、直观展示，是一款专门解决对多组织、多系统、多层级有密码安全集中管控需求的综合平台，具备密码服务合规、全面密码服务能力、弹性部署、密码安全可视化的特点。","funcs":["1、云化密码资源管理：云密码资源池化管理与服务，根据应用系统密码业务需求合理分配、调度密码资源，按需分配密码服务能力。","2、密码服务调度：对外提供统一的密码服务接口供业务应用系统调用，实现业务应用系统应用层的加解密、签名验签、完整性保护等功能，从根本上保证数据传输或存储的安全。"],"usecases":["满足党政军、公检法等重点客户的对内部系统应用开展国产密码应用分析与改造，通过专业机构密码应用评估密评密改的需求。"],"blob":"超级SIM国密资源池是基于超级SIM号卡安全能力、云计算技术和密码技术结合，实现密码服务的按需搭建、安全隔离、弹性配置、统一接口、集中运维、监督管理、直观展示，是一款专门解决对多组织、多系统、多层级有密码安全集中管控需求的综合平台，具备密码服务合规、全面密码服务能力、弹性部署、密码安全可视化的特点。1、云化密码资源管理：云密码资源池化管理与服务，根据应用系统密码业务需求合理分配、调度密码资源，按需分配密码服务能力。 2、密码服务调度：对外提供统一的密码服务接口供业务应用系统调用，实现业务应用系统应用层的加解密、签名验签、完整性保护等功能，从根本上保证数据传输或存储的安全。满足党政军、公检法等重点客户的对内部系统应用开展国产密码应用分析与改造，通过专业机构密码应用评估密评密改的需求。","industries":["金融保险","党政","医卫","能源","融合创新","集省专"],"nRef":10},{"id":"P15","name":"量子安全服务平台（拟申请新增为R产品）","display":"量子安全服务平台","note":"拟申请新增为R产品","biz":"通信服务","family":"超级SIM","form":"App、SDK、平台","intro":"1、中移量子密讯：基于IP网络对实时通话语音进行量子加密，端到端加密，有效防止第三方软件窃听；同时满足多场景沟通模式，量子加密能力与即时通讯技术深度结合，提供加密聊天、阅后即焚等模式，防录屏/截屏等功能。\n2、量子能力开放SDK：基于超级SIM卡和协同加解密，面向外部应用提供量子密钥充注、量子密钥协商、量子加解密等能力。\n3、量子安全服务平台：包含量子密钥管理、量子设备管理、系统管理、仪表盘等功能。\n4、量子密码生态应用：量子密邮、量子密盘、量子云手机、量子和对讲、量子印章、量子CPE等。","funcs":["1、 中移量子密讯：","（1）量子加密通话：通过量子加密技术对通话功能进行加密，打造基于IP互联网的加密通信业务，融合量子安全超级SIM卡、量子安全服务平台以及VOIP业务系统，支持端到端的语音、视频通话加密。加密通话过程中，展示来电信息，快速定位联系人，提醒用户处于量子加密保护中，安全无忧。","（2）量子加密消息：用户可在独立密聊页面发起聊天，支持发送多类型的消息，消息将经由超级SIM卡量子密钥加密处理后再发出。同时支持切换阅后即焚模式，消息一经查看后定时销毁，保障用户隐私。同时打造聊天消息禁止转发、存储等限制，提供全局防截屏录屏及投屏功能，防止敏感信息外泄。","（3）工作台：打造高兼容性的工作台基座，支持多种形式的应用接入，并提供标准的单点登录、行业消息、通讯录等开放能力，支撑应用快速上架工作台，方便客户管理与使用。","2、量子能力开放SDK：基于超级SIM卡和协同加解密，面向外部应用提供量子密钥充注、量子密钥协商、量子加解密等能力。","3、量子安全服务平台：包含量子密钥管理、量子设备管理、系统管理、仪表盘等功能。","4、量子密码生态应用：量子密邮、量子密盘、量子云手机、量子和对讲、量子印章、量子CPE等。"],"usecases":["面向部队军区、政府机关、行政法司、警务通信等高安全通信场景，提供通过量子加密技术打造的密信、密话、密邮、密盘、量子对讲等系列安全产品功能，保护敏感数据安全，为数字化信息安全保驾护航。"],"blob":"1、中移量子密讯：基于IP网络对实时通话语音进行量子加密，端到端加密，有效防止第三方软件窃听；同时满足多场景沟通模式，量子加密能力与即时通讯技术深度结合，提供加密聊天、阅后即焚等模式，防录屏/截屏等功能。 2、量子能力开放SDK：基于超级SIM卡和协同加解密，面向外部应用提供量子密钥充注、量子密钥协商、量子加解密等能力。 3、量子安全服务平台：包含量子密钥管理、量子设备管理、系统管理、仪表盘等功能。 4、量子密码生态应用：量子密邮、量子密盘、量子云手机、量子和对讲、量子印章、量子CPE等。1、 中移量子密讯：     （1）量子加密通话：通过量子加密技术对通话功能进行加密，打造基于IP互联网的加密通信业务，融合量子安全超级SIM卡、量子安全服务平台以及VOIP业务系统，支持端到端的语音、视频通话加密。加密通话过程中，展示来电信息，快速定位联系人，提醒用户处于量子加密保护中，安全无忧。     （2）量子加密消息：用户可在独立密聊页面发起聊天，支持发送多类型的消息，消息将经由超级SIM卡量子密钥加密处理后再发出。同时支持切换阅后即焚模式，消息一经查看后定时销毁，保障用户隐私。同时打造聊天消息禁止转发、存储等限制，提供全局防截屏录屏及投屏功能，防止敏感信息外泄。     （3）工作台：打造高兼容性的工作台基座，支持多种形式的应用接入，并提供标准的单点登录、行业消息、通讯录等开放能力，支撑应用快速上架工作台，方便客户管理与使用。     2、量子能力开放SDK：基于超级SIM卡和协同加解密，面向外部应用提供量子密钥充注、量子密钥协商、量子加解密等能力。     3、量子安全服务平台：包含量子密钥管理、量子设备管理、系统管理、仪表盘等功能。     4、量子密码生态应用：量子密邮、量子密盘、量子云手机、量子和对讲、量子印章、量子CPE等。面向部队军区、政府机关、行政法司、警务通信等高安全通信场景，提供通过量子加密技术打造的密信、密话、密邮、密盘、量子对讲等系列安全产品功能，保护敏感数据安全，为数字化信息安全保驾护航。","industries":["党政","医卫","能源","融合创新","集省专"],"nRef":8},{"id":"P16","name":"必达通知","display":"必达通知","note":"","biz":"通信服务","family":"超级SIM","form":"API、SaaS","intro":"基于超级SIM卡的通知能力，自主创新打造了以“高优先级显示、阅读状态能反馈、信息通知能交互”的差异化必达通知服务，让每一条关键消息都能触达用户。必达通知包括触达通知和来电名片两种产品形态。","funcs":["1、必达通知：基于超级SIM卡的通知能力，面向关键信息触达领域，自主创新打造了以“高优先级显示、高感知提醒、阅读状态能反馈、信息通知能交互”的差异化必达通知服务，让每一条关键消息都能触达用户。","2、语音通知：用电话自动播报方式通知用户，获取用户是否接听的状态，保障重要消息送达到位。"],"usecases":["1、通过来电名片提升政府、企事业单位、公益组织“可信、高效、透明”的身份形象，助力官方品牌传播。","2、主动告知用户来电身份及事由，精准定位服务对象，提高电访效率、传播企业品牌。","3、提醒用户客服外呼来电，如日常的售后、业务办理、检修通知等，提升客服工作效率。"],"blob":"基于超级SIM卡的通知能力，自主创新打造了以“高优先级显示、阅读状态能反馈、信息通知能交互”的差异化必达通知服务，让每一条关键消息都能触达用户。必达通知包括触达通知和来电名片两种产品形态。1、必达通知：基于超级SIM卡的通知能力，面向关键信息触达领域，自主创新打造了以“高优先级显示、高感知提醒、阅读状态能反馈、信息通知能交互”的差异化必达通知服务，让每一条关键消息都能触达用户。     2、语音通知：用电话自动播报方式通知用户，获取用户是否接听的状态，保障重要消息送达到位。1、通过来电名片提升政府、企事业单位、公益组织“可信、高效、透明”的身份形象，助力官方品牌传播。 2、主动告知用户来电身份及事由，精准定位服务对象，提高电访效率、传播企业品牌。 3、提醒用户客服外呼来电，如日常的售后、业务办理、检修通知等，提升客服工作效率。","industries":["金融保险","交通","党政","医卫","能源","教育","融合创新"],"nRef":9},{"id":"P17","name":"超级SIM安全网关增强版","display":"超级SIM安全网关增强版","note":"","biz":"通信服务","family":"超级SIM","form":"需安装安全网关APP，或将安全网关SDK集成到自有APP使用","intro":"超级SIM安全网关是以“手机号+SIM卡”实名制通信身份认证体系为核心的网络安全访问控制系统。增强版对标市场“零信任”概念，使用SDP（软件定义边界）架构，带客户端的网关，且客户端具备沙箱、终端管控等功能。","funcs":["1、基于SPA（单包授权）的网关隐身：安全网关采用SPA技术，实现网关在网络中的隐身效果，有效避免网关成为网络攻击的目标，提升整体网络的安全性。","2、动态访问控制：结合多种身份认证技术，安全网关能够根据用户行为、时间、地点等多维度信息，动态调整访问策略，确保只有合法的用户才能访问敏感资源。","3、终端沙箱：为终端提供一个隔离的运行环境，确保在终端上运行的程序不会影响到系统的其他部分，有效防止恶意软件的扩散和攻击。","4、终端管控：安全网关能够全面监控和管理终端设备的网络行为，包括流量监控、应用管理、安全策略执行等，确保终端设备在网络中的合规性和安全性。"],"usecases":["1、有边界（如企业内网）的访问控制；","2、重保场景（如护网）安全防护；","3、基于沙箱或终端管控的数据防泄漏；","4、零信任业务改造；"],"blob":"超级SIM安全网关是以“手机号+SIM卡”实名制通信身份认证体系为核心的网络安全访问控制系统。增强版对标市场“零信任”概念，使用SDP（软件定义边界）架构，带客户端的网关，且客户端具备沙箱、终端管控等功能。1、基于SPA（单包授权）的网关隐身：安全网关采用SPA技术，实现网关在网络中的隐身效果，有效避免网关成为网络攻击的目标，提升整体网络的安全性。     2、动态访问控制：结合多种身份认证技术，安全网关能够根据用户行为、时间、地点等多维度信息，动态调整访问策略，确保只有合法的用户才能访问敏感资源。     3、终端沙箱：为终端提供一个隔离的运行环境，确保在终端上运行的程序不会影响到系统的其他部分，有效防止恶意软件的扩散和攻击。     4、终端管控：安全网关能够全面监控和管理终端设备的网络行为，包括流量监控、应用管理、安全策略执行等，确保终端设备在网络中的合规性和安全性。1、有边界（如企业内网）的访问控制；     2、重保场景（如护网）安全防护；     3、基于沙箱或终端管控的数据防泄漏；     4、零信任业务改造；","industries":["党政","集省专"],"nRef":3},{"id":"P18","name":"中间号","display":"中间号","note":"","biz":"通信服务","family":"中间号","form":"API","intro":"中间号是一款为临时通话分配虚拟手机号，保护通话双方号码隐私的通信产品。双方不知道对方真实号码，拨打中间号互相联系，通话全程录音，有助于保障企业信息安全，管控服务流程。","funcs":["1、订单生成分配中间号","2、订单完成后收回号码","3、额外增值服务（通话录音、语音质检、视频插播、闪信、可信认证、实时媒体流、精准话单等）"],"usecases":["为骑手/客户、司机/乘客、快递员/收件人等主被叫双方提供临时中间号，用于保护双方号码隐私不被泄露。"],"blob":"中间号是一款为临时通话分配虚拟手机号，保护通话双方号码隐私的通信产品。双方不知道对方真实号码，拨打中间号互相联系，通话全程录音，有助于保障企业信息安全，管控服务流程。1、订单生成分配中间号     2、订单完成后收回号码     3、额外增值服务（通话录音、语音质检、视频插播、闪信、可信认证、实时媒体流、精准话单等）为骑手/客户、司机/乘客、快递员/收件人等主被叫双方提供临时中间号，用于保护双方号码隐私不被泄露。","industries":["互联网","金融保险","农业文宣","制造","电商","交通","物流","党政","连锁商业","医卫","能源"],"nRef":24},{"id":"P19","name":"工作号","display":"工作号","note":"","biz":"通信服务","family":"中间号","form":"APP、WEB、API","intro":"企业工作号是一款助力集团客户公务通信管理的业务，通过为员工分配一个虚拟或实体卡的公务通信号码，其中虚拟号码可与员工自有号码进行绑定，满足三网用户办理，使员工实现工作与生活场景分离沟通，同时可为集团客户推送通话录音及话单，实现公务通信管理及服务质量提升","funcs":["通话录音、企业名片、录音存储、AI转写、AI质检、精准话单、顺振、实时语音流、实时转写、视频插播等。"],"usecases":["水电煤气暖家电网络安装维修、公检法海关纪委办案、社区村委网格服务、临街商铺电话、中小微企业服务、招聘等场景。"],"blob":"企业工作号是一款助力集团客户公务通信管理的业务，通过为员工分配一个虚拟或实体卡的公务通信号码，其中虚拟号码可与员工自有号码进行绑定，满足三网用户办理，使员工实现工作与生活场景分离沟通，同时可为集团客户推送通话录音及话单，实现公务通信管理及服务质量提升通话录音、企业名片、录音存储、AI转写、AI质检、精准话单、顺振、实时语音流、实时转写、视频插播等。水电煤气暖家电网络安装维修、公检法海关纪委办案、社区村委网格服务、临街商铺电话、中小微企业服务、招聘等场景。","industries":["互联网","金融保险","农业文宣","制造","电商","交通","物流","党政","连锁商业","医卫","能源","融合创新","集省专"],"nRef":49},{"id":"P20","name":"新通话","display":"新通话","note":"","biz":"通信服务","family":"新通话","form":"云通信服务","intro":"新通话作为中国移动新一代的通话业务，在传统音、视频通话业务的基础上，融合多媒体通信与人工智能技术，结合算力网络提供通话创新应用和增值服务，充分挖掘通话行业新的服务模式和应用价值，旨在为用户带来稳定高清、可视交互、智能高效的全新通话体验。","funcs":["结合AI算力、AI算法，为用户提供稳定高清、智能高效的通话服务。"],"usecases":["覆盖多种通话场景"],"blob":"新通话作为中国移动新一代的通话业务，在传统音、视频通话业务的基础上，融合多媒体通信与人工智能技术，结合算力网络提供通话创新应用和增值服务，充分挖掘通话行业新的服务模式和应用价值，旨在为用户带来稳定高清、可视交互、智能高效的全新通话体验。结合AI算力、AI算法，为用户提供稳定高清、智能高效的通话服务。覆盖多种通话场景","industries":["互联网","金融保险","电商","交通","物流","医卫"],"nRef":10},{"id":"P21","name":"内容安全管控","display":"内容安全管控","note":"","biz":"通信服务","family":"新消息 融通部R产品调整中","form":"API","intro":"为业务提供违规内容审核、合规内容质检、端口安全服务等。","funcs":["1、内容违规审核","2、内容合规质检","3、端口安全服务"],"usecases":["1、文本审核\\质检","2、图片审核\\质检","3、视频审核\\质检","4、音频审核\\质检","5、认证服务","6、预检服务","7、质检服务","8、智能体服务"],"blob":"为业务提供违规内容审核、合规内容质检、端口安全服务等。1、内容违规审核     2、内容合规质检     3、端口安全服务1、文本审核\\质检     2、图片审核\\质检     3、视频审核\\质检     4、音频审核\\质检     5、认证服务     6、预检服务     7、质检服务     8、智能体服务","industries":["集省专"],"nRef":1},{"id":"P22","name":"5G行业消息（含阅信）","display":"5G行业消息","note":"含阅信","biz":"通信服务","family":"新消息 融通部R产品调整中","form":"WEB、API","intro":"为直签客户、CSP完成行短升级提供技术支持、运营支撑。","funcs":["1、基于短信入口，无需下载APP、无需关注账号即可触达用户提供服务。","2、手机号连接的通信必达保证，按终端智能发送消息，5G消息+回落全覆盖。","3、4G/5G网络一键登录，数据安全可靠，直连各种IT系统云服务。"],"usecases":["提供行业客户短信触达业务"],"blob":"为直签客户、CSP完成行短升级提供技术支持、运营支撑。1、基于短信入口，无需下载APP、无需关注账号即可触达用户提供服务。     2、手机号连接的通信必达保证，按终端智能发送消息，5G消息+回落全覆盖。     3、4G/5G网络一键登录，数据安全可靠，直连各种IT系统云服务。提供行业客户短信触达业务","industries":["金融保险","农业文宣","交通","党政","医卫","能源","教育"],"nRef":14},{"id":"P23","name":"消息增值服务（拟申请2025年R产品合并）","display":"消息增值服务","note":"拟申请2025年R产品合并","biz":"通信服务","family":"新消息 融通部R产品调整中","form":"H5、WEB、API","intro":"围绕消息提供平台开发、能力开发、应用合作、运营支撑等服务。","funcs":["1、消息+AI增值服务：基于强触达通知能力，通过AI赋能全面升级云触达综合服务通知方案，叠加工作号、挂机消息等能力，形成服务千行百业的“消息+AI”增值产品，解决党政客户、中小企、商客等通知场景下的触达问题，提高消息查看率。","2、消息+大数据增值服务：提供认证大数据+5G消息服务，助力精准营销；基于消息大数据打造的大数据核验产品，协助5G消息服务厂商优化经营策略、提高投产比，实现5G消息通道智能化、营销策略高效化。","3、消息运营增值服务：基于消息、阅信等触达能力，融合中台、DICT、移动云等结算渠道，为省市公司提供灵活的运营支撑服务。"],"usecases":["1、通知触达","2、营销推广","3、服务消息"],"blob":"围绕消息提供平台开发、能力开发、应用合作、运营支撑等服务。1、消息+AI增值服务：基于强触达通知能力，通过AI赋能全面升级云触达综合服务通知方案，叠加工作号、挂机消息等能力，形成服务千行百业的“消息+AI”增值产品，解决党政客户、中小企、商客等通知场景下的触达问题，提高消息查看率。     2、消息+大数据增值服务：提供认证大数据+5G消息服务，助力精准营销；基于消息大数据打造的大数据核验产品，协助5G消息服务厂商优化经营策略、提高投产比，实现5G消息通道智能化、营销策略高效化。     3、消息运营增值服务：基于消息、阅信等触达能力，融合中台、DICT、移动云等结算渠道，为省市公司提供灵活的运营支撑服务。1、通知触达     2、营销推广     3、服务消息","industries":["互联网","金融保险","农业文宣","电商","交通","物流","党政","连锁商业","医卫","教育","融合创新","集省专"],"nRef":19},{"id":"P24","name":"云终端ToB解决方案（特指云化应用）","display":"云终端ToB解决方案","note":"特指云化应用","biz":"算力服务","family":"移动云手机","form":"APP、H5、WEB、SDK、API、平台","intro":"云手机通过将本地存储、计算、渲染等核心能力全面迁移至云端，实现操作系统及各类应用的云端化运行。服务支持APP、H5、小程序等多元化客户端访问形态，并提供定制开发支持，可满足B端客户在运营推广、个性定制等多种场景的需求需求。","funcs":["企管后台：提供云机管理、应用管理、工作号/行业新通话管理、员工行为监管、数据安全、数据可视化等集中管理、全流程可控能力；","客户端：支持统一身份鉴权；支持工作号通话、商务速记、闪信名片、量子通话等公务通信方式；支持企业专属logo及名称定制、 云机OS定制等。"],"usecases":["（1）作业服务场景：通过手机终端搭载云手机，可以实现对作业全流程的监控，如在物流行业，配送人员可以借助企业云手机接收送货任务、查看货物运输路线和实时位置信息，实现对货物配送过程的精准掌控。","（2）销售与客户管理：云手机绑定员工实体手机，可进行分组、定位、软件安装控制、外呼限制、号码脱敏、权限分配等，实现企业统一化监管。还可通过集成CRM系统，销售人员能够及时记录客户拜访情况、跟进销售机会。","（3）游戏行业私域运营：通过游戏盒子集成云手机7*24小时托管和多开功能打造游戏私域玩法，降低用户买量成本。","（4）云端司法服务场景：为司法机构提供案情数据加密云储存，同屏互动实现远程庭审、律师会见、法律咨询；在庭审现场支持语音转录转存，人脸识别的一体化司法解决方案。"],"blob":"云手机通过将本地存储、计算、渲染等核心能力全面迁移至云端，实现操作系统及各类应用的云端化运行。服务支持APP、H5、小程序等多元化客户端访问形态，并提供定制开发支持，可满足B端客户在运营推广、个性定制等多种场景的需求需求。企管后台：提供云机管理、应用管理、工作号/行业新通话管理、员工行为监管、数据安全、数据可视化等集中管理、全流程可控能力； 客户端：支持统一身份鉴权；支持工作号通话、商务速记、闪信名片、量子通话等公务通信方式；支持企业专属logo及名称定制、 云机OS定制等。（1）作业服务场景：通过手机终端搭载云手机，可以实现对作业全流程的监控，如在物流行业，配送人员可以借助企业云手机接收送货任务、查看货物运输路线和实时位置信息，实现对货物配送过程的精准掌控。     （2）销售与客户管理：云手机绑定员工实体手机，可进行分组、定位、软件安装控制、外呼限制、号码脱敏、权限分配等，实现企业统一化监管。还可通过集成CRM系统，销售人员能够及时记录客户拜访情况、跟进销售机会。     （3）游戏行业私域运营：通过游戏盒子集成云手机7*24小时托管和多开功能打造游戏私域玩法，降低用户买量成本。     （4）云端司法服务场景：为司法机构提供案情数据加密云储存，同屏互动实现远程庭审、律师会见、法律咨询；在庭审现场支持语音转录转存，人脸识别的一体化司法解决方案。","industries":["互联网","集省专"],"nRef":2},{"id":"P25","name":"企业云邮（拟申请新增为R产品）","display":"企业云邮","note":"拟申请新增为R产品","biz":"算力服务","family":"移动云盘、139邮箱","form":"私有化部署、（APP、WEB、SDK、API）、H5等","intro":"1.企业网盘：是一款为企业提供私有化部署的企业级存储网盘产品，可为客户提供按企业组织架构、按项目团队方式组织的公共存储，同时也为企业提供个人存储和文件共享水印，实现企业办公场景的安全存储协同。\n2.企业邮箱：139企业邮箱是由中国移动打造的一款专注于保密安全、稳定性及可靠性的办公产品。基于国产系统框架原生构建，具有强安全性、高稳定性、支持海外收发等特色优势。为有国产化改造需求的全行业企业单位客户提供一站式信创邮箱解决方案。","funcs":["1、企业网盘：提供企业内文件存储与管理、传输管理、文件分享与分享管理等功能；同时向管理员提供如部门管理、成员管理、岗位配置、空间管理等服务权限。","2、企业邮箱：","基础邮件处理功能：邮件收发、管理及特殊需求处理，包括便捷编辑与标记、多方式收发、群发单显、定时发送、超大附件，保障高效灵活处理；","安全防护：拦截垃圾邮件、查杀病毒，SSL 加密传输，加密发送和水印，保障信息安全；","组织管理：按架构建通讯录，管理员可管控账号及权限，适配企业管理需求；","协同办公：轻量级OA，助力团队协作；                   5、日志功能：记录邮件发送、接收、操作等详细日志，便于审计追溯，保障合规性                      6、存储与归档：大容量存储，自动分类归档，全文检索快，满足追溯和合规存档；         7、自定义与品牌化：用企业域名后缀，自定义签名和信纸，彰显品牌形象；"],"usecases":["企业网盘：面向所有有文件存储于管理、文件内外部分享等云存储需求的行业客户，通过企业云盘助力客户低成本、高安全使用云存储服务。","企业邮箱：国企、央企的日常办公与内部协作、党政机关的公文流转和指令传达、企业单位的跨国协作与国际商务沟通等场景。"],"blob":"1.企业网盘：是一款为企业提供私有化部署的企业级存储网盘产品，可为客户提供按企业组织架构、按项目团队方式组织的公共存储，同时也为企业提供个人存储和文件共享水印，实现企业办公场景的安全存储协同。 2.企业邮箱：139企业邮箱是由中国移动打造的一款专注于保密安全、稳定性及可靠性的办公产品。基于国产系统框架原生构建，具有强安全性、高稳定性、支持海外收发等特色优势。为有国产化改造需求的全行业企业单位客户提供一站式信创邮箱解决方案。1、企业网盘：提供企业内文件存储与管理、传输管理、文件分享与分享管理等功能；同时向管理员提供如部门管理、成员管理、岗位配置、空间管理等服务权限。 2、企业邮箱： 基础邮件处理功能：邮件收发、管理及特殊需求处理，包括便捷编辑与标记、多方式收发、群发单显、定时发送、超大附件，保障高效灵活处理； 安全防护：拦截垃圾邮件、查杀病毒，SSL 加密传输，加密发送和水印，保障信息安全； 组织管理：按架构建通讯录，管理员可管控账号及权限，适配企业管理需求； 协同办公：轻量级OA，助力团队协作；                   5、日志功能：记录邮件发送、接收、操作等详细日志，便于审计追溯，保障合规性                      6、存储与归档：大容量存储，自动分类归档，全文检索快，满足追溯和合规存档；         7、自定义与品牌化：用企业域名后缀，自定义签名和信纸，彰显品牌形象；企业网盘：面向所有有文件存储于管理、文件内外部分享等云存储需求的行业客户，通过企业云盘助力客户低成本、高安全使用云存储服务。 企业邮箱：国企、央企的日常办公与内部协作、党政机关的公文流转和指令传达、企业单位的跨国协作与国际商务沟通等场景。","industries":["互联网","制造","交通","党政","连锁商业","医卫","能源","教育","融合创新","集省专"],"nRef":16}]}</script>
+<script>
+(function(){
+"use strict";
+var DATA = JSON.parse(document.getElementById('DATA').textContent);
+var IND = DATA.industries, PROD = DATA.products;
+var PMAP = {}; PROD.forEach(function(p){ PMAP[p.id] = p; });
+var app = document.getElementById('app');
+
+/* 环节大类配色：低饱和土系，只作用于分组眉条与列眉 */
+var GROUP = {
+  '销售服务':{c:'#8A6A2E',bg:'#F6F0E1'},
+  '生产管理':{c:'#436257',bg:'#E8EFEC'},
+  '公众服务':{c:'#4A6079',bg:'#E8EEF3'},
+  '办公管理':{c:'#6F5A72',bg:'#F0EAF1'},
+  '基层服务':{c:'#7A5230',bg:'#F4ECE2'},
+  '政务服务':{c:'#575680',bg:'#EBEAF2'},
+  '教育服务':{c:'#5C6E36',bg:'#ECF0E4'}
+};
+function gc(g){ return GROUP[g] || {c:'#6B6555',bg:'#F0EEE8'}; }
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,function(m){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+function pad(n){ return n<10 ? '0'+n : ''+n; }
+
+/* ---------------- 路由 ---------------- */
+/* #/i/<idx>                            行业矩阵
+   #/i/<idx>/g/<seg>                    客群蓝图页（框架图 + 材料清单）
+   #/i/<idx>/g/<seg>/p/<pid>            蓝图页之上打开的产品抽屉
+   #/i/<idx>/s/<seg>/<col>/<sc>/<sub>   场景抽屉（行业矩阵之上）
+   #/i/<idx>/s/<seg>/<col>/<sc>/<sub>/p/<pid>
+                                        场景抽屉之上打开的产品抽屉 —— 产品页的返回按钮据此回到原场景
+   #/i/<idx>/p/<pid>                    旧式产品抽屉（兼容，用 lastSub 兜底）
+   #/lib  ·  #/lib/p/<pid>              产品库 / 产品抽屉               */
+var state = {route:'home', ind:null, seg:null, drawer:null};
+var lastSub = null;
+
+function parseHash(){
+  var p = (location.hash||'').replace(/^#\/?/,'').split('/').filter(Boolean);
+  state = {route:'home', ind:null, seg:null, drawer:null};
+  if(p[0]==='lib'){
+    state.route='lib';
+    if(p[1]==='p' && p[2]){
+      /* #/lib/p/<pid>            → 产品库 + 产品详情，返回产品库
+         #/lib/p/<pid>/b/<origin> → 带来源，返回按钮回到 origin（原场景/原蓝图） */
+      var from = (p[3]==='b' && p.length>4) ? '#/'+p.slice(4).join('/') : null;
+      state.drawer = {type:'product', pid:p[2], ctx: from ? 'from' : 'lib', from:from};
+    }
+    return;
+  }
+  if(p[0]==='i' && p[1]!=null){
+    var idx = +p[1], ind = IND[idx];
+    if(!ind){ state.route='home'; return; }
+    state.ind = idx;
+
+    /* 客群蓝图页 */
+    if(p[2]==='g' && p[3]!=null){
+      var g = +p[3];
+      if(!ind.matrix[g]){ state.route='industry'; return; }
+      state.route='segment'; state.seg=g;
+      if(p[4]==='p' && p[5] && PMAP[p[5]]) state.drawer={type:'product', pid:p[5], ctx:'seg'};
+      return;
+    }
+
+    state.route='industry';
+    if(p[2]==='s' && p.length>=7){
+      var d = {type:'sub', ind:idx, seg:+p[3], col:+p[4], sc:+p[5], sub:+p[6]};
+      if(validSub(d)){
+        lastSub = d;
+        /* 场景 → 产品：把来源坐标带进路由，产品页可精确返回 */
+        if(p[7]==='p' && p[8] && PMAP[p[8]]) state.drawer={type:'product', pid:p[8], ctx:'sub', from:d};
+        else state.drawer = d;
+      } else if(p[7]==='p' && p[8] && PMAP[p[8]]){
+        state.drawer={type:'product', pid:p[8], ctx:'ind'};
+      }
+    } else if(p[2]==='p' && p[3]){
+      state.drawer={type:'product', pid:p[3], ctx:'ind'};
+    }
+  }
+}
+function validSub(d){
+  try{ var row=IND[d.ind].matrix[d.seg], cell=row.cells[d.col];
+       return cell && cell[d.sc] && cell[d.sc].subs[d.sub]; }catch(e){ return false; }
+}
+function indHash(){ return state.ind!=null ? ('#/i/'+state.ind) : '#/'; }
+function defaultHash(){
+  if(state.route==='lib') return '#/lib';
+  if(state.route==='segment') return '#/i/'+state.ind+'/g/'+state.seg;
+  return indHash();
+}
+
+/* ---------------- L0 行业总览 ---------------- */
+function renderHome(){
+  var maxSub = Math.max.apply(null, IND.map(function(i){return i.nSub;}).concat([1]));
+  var totalSub=0, totalSeg=0;
+  IND.forEach(function(i){ totalSub+=i.nSub; totalSeg+=i.segments.length; });
+
+  var cards = IND.map(function(i,idx){
+    if(!i.nSub){
+      return '<div class="card empty"><div class="idx">'+pad(idx+1)+'</div>'+
+        '<h3>'+esc(i.name)+'</h3>'+
+        '<div class="meta">源表该行业暂无场景条目</div>'+
+        '<div class="bar"><i style="width:0"></i></div>'+
+        '<div class="meta">待补充</div></div>';
+    }
+    var tags = i.pids.slice(0,8).map(function(id){ return '<span class="ptag">'+esc(PMAP[id].display)+'</span>'; }).join('');
+    if(i.pids.length>8) tags += '<span class="ptag">+'+(i.pids.length-8)+'</span>';
+    return '<a class="card" href="#/i/'+idx+'" style="animation-delay:'+(idx*26)+'ms">'+
+      '<span class="arrow">→</span><div class="idx">'+pad(idx+1)+'</div>'+
+      '<h3>'+esc(i.name)+'</h3>'+
+      '<div class="meta"><span><b>'+i.segments.length+'</b> 客群</span>'+
+        '<span><b>'+i.cols.length+'</b> 环节</span>'+
+        '<span><b>'+i.nSub+'</b> 细分场景</span></div>'+
+      '<div class="bar"><i style="width:'+(i.nSub/maxSub*100)+'%"></i></div>'+
+      '<div class="ptags">'+tags+'</div></a>';
+  }).join('');
+
+  app.innerHTML =
+   '<div class="wrap"><div class="intro">'+
+     '<div class="eyebrow">行业场景图谱 · RM SOLUTION ATLAS</div>'+
+     '<h1>'+IND.length+' 个行业的场景结构，与其背后可交付的产品能力</h1>'+
+     '<p>按「行业 → 客群 → 核心环节 → 场景 → 细分场景」逐级下钻。矩阵的行是客群、列是核心环节，'+
+     '单元格里是该客群在该环节下的场景；点任一细分场景即可看到关联产品，并查阅 RM 产品名录的正式简介、核心功能与应用场景。</p>'+
+     '<div class="stats">'+
+       '<div class="stat"><div class="n">'+IND.length+'</div><div class="l">INDUSTRIES</div></div>'+
+       '<div class="stat"><div class="n">'+totalSeg+'</div><div class="l">SEGMENTS</div></div>'+
+       '<div class="stat"><div class="n">'+totalSub+'</div><div class="l">SUB-SCENES</div></div>'+
+       '<div class="stat"><div class="n">'+PROD.length+'</div><div class="l">PRODUCTS</div></div>'+
+     '</div></div>'+
+   '<div class="grid">'+cards+'</div>'+ legend() +'</div>';
+}
+
+function legend(){
+  return '<div class="lg"><table>'+
+   '<tr><td>'+stPill('normal')+'</td><td>细分场景已有落地项目案例（源表未标底色）</td></tr>'+
+   '<tr><td>'+stPill('none_case')+'</td><td><b style="color:#7C7464">灰色</b> · 暂无落地项目案例</td></tr>'+
+   '<tr><td>'+stPill('pilot')+'</td><td><b style="color:#3D5771">蓝色</b> · 当前处于试点阶段</td></tr>'+
+   '<tr><td>'+stPill('paused')+'</td><td><b style="color:#8A6432">橙色</b> · 该场景对应产品目前暂停新增</td></tr>'+
+   '<tr><td><span class="badge b-direct">名录产品</span></td><td>场景表写法可直接归到 RM 产品名录的正式产品</td></tr>'+
+   '<tr><td><span class="badge b-capability">子能力</span></td><td>原表括号标注或名录正文有据可查，归属某款产品的子能力</td></tr>'+
+   '<tr><td><span class="badge b-guess">待确认</span></td><td>推测归属，建议与产品方核实后再对外引用</td></tr>'+
+   '<tr><td><span class="badge b-unlisted">未收录</span></td><td>名录暂无条目（多标注「未备案」），页面保留场景表原始写法</td></tr>'+
+   '</table></div>';
+}
+
+/* ---------------- L1 行业矩阵：紧凑 / 对齐 双视图 ---------------- */
+var MVIEW = 'compact';
+try{ MVIEW = localStorage.getItem('atlas.mview') || 'compact'; }catch(e){}
+function setView(v){
+  if(v===MVIEW) return;
+  MVIEW = v;
+  try{ localStorage.setItem('atlas.mview', v); }catch(e){}
+  render();
+}
+
+/* 单元格内容：场景 → 细分场景 chips（两种视图共用） */
+function cellInner(idx, ri, ci, cell){
+  return cell.map(function(scn,si){
+    return '<div class="scene"><div class="sn"><span>'+esc(scn.name)+'</span><u>'+scn.subs.length+'</u></div>'+
+      '<div class="subs">'+ scn.subs.map(function(s,xi){
+        if(!s.x) return '';
+        var hasP = s.prods.some(function(p){ return p.pid; });
+        var on = state.drawer && state.drawer.type==='sub' &&
+          state.drawer.seg===ri && state.drawer.col===ci && state.drawer.sc===si && state.drawer.sub===xi;
+        return '<a class="sub'+(hasP?'':' nop')+' st-'+(s.st||'normal')+(on?' on':'')+
+          '" data-st="'+(s.st||'normal')+'" title="'+esc(ST[s.st||'normal'].label)+'" '+
+          'href="#/i/'+idx+'/s/'+ri+'/'+ci+'/'+si+'/'+xi+'">'+
+          '<i class="'+(hasP?'':'hollow')+'"></i>'+esc(s.x)+'</a>';
+      }).join('') +'</div></div>';
+  }).join('');
+}
+
+function countSubs(row){
+  return row.cells.reduce(function(a,c){
+    return c ? a + c.reduce(function(b,sc){ return b+sc.subs.length; },0) : a; },0);
+}
+
+/* 覆盖指示点：为该行业全部核心环节各画一个点，实心=该客群覆盖 */
+function coverDots(i, row){
+  return '<div class="cdots">'+ i.cols.map(function(col,ci){
+    var used = !!row.cells[ci], c = gc(col.group);
+    return '<i style="'+(used ? 'background:'+c.c+';border-color:'+c.c : '')+'" title="'+esc(col.proc)+
+      (used?' · 覆盖':' · 该客群无此环节')+'"></i>';
+  }).join('') +'</div>';
+}
+
+/* 环节总览条：全量环节 + 覆盖它的客群数 */
+function colsBar(i){
+  var n = i.matrix.length;
+  return '<div class="colsbar">'+ i.cols.map(function(col,ci){
+    var hit = i.matrix.reduce(function(a,r){ return a + (r.cells[ci] ? 1 : 0); },0);
+    var c = gc(col.group);
+    return '<span class="colchip" style="border-left:2px solid '+c.c+'" title="环节大类：'+esc(col.group)+'">'+
+      esc(col.proc)+'<em class="'+(hit?'':'zero')+'">'+hit+'/'+n+' 客群</em></span>';
+  }).join('') +'</div>';
+}
+
+function industryHead(i){
+  return '<div class="indhead"><h2>'+esc(i.name)+'</h2><div class="kpis">'+
+    '<div class="kpi"><div class="n">'+i.segments.length+'</div><div class="l">客群</div></div>'+
+    '<div class="kpi"><div class="n">'+i.cols.length+'</div><div class="l">核心环节</div></div>'+
+    '<div class="kpi"><div class="n">'+i.nSub+'</div><div class="l">细分场景</div></div>'+
+    '<div class="kpi"><div class="n">'+i.pids.length+'</div><div class="l">涉及产品</div></div>'+
+  '</div></div>';
+}
+
+function viewBar(idx, i){
+  return '<div class="viewbar">'+
+    '<button class="viewbtn'+(MVIEW==='compact'?' on':'')+'" data-view="compact">紧凑 · 按客群</button>'+
+    '<button class="viewbtn'+(MVIEW==='grid'?' on':'')+'" data-view="grid">对齐 · 全矩阵</button>'+
+  '</div>';
+}
+
+/* --- 紧凑视图：每个客群一行，只渲染它真实覆盖的环节列 --- */
+function compactList(idx, i){
+  if(!i.matrix.length) return '<div class="cempty">该行业源表暂无数据，待补充。</div>';
+  var rows = i.matrix.map(function(row,ri){
+    var used = i.cols.map(function(c,ci){ return !!row.cells[ci]; });
+    var nCol = used.filter(Boolean).length, nSub = countSubs(row);
+    var cols = i.cols.map(function(col,ci){
+      if(!row.cells[ci]) return '';
+      var c = gc(col.group);
+      return '<div class="ccol" style="--cbg:'+c.bg+';--cc:'+c.c+'">'+
+        '<div class="ccolhead"><b>'+esc(col.proc)+'</b><u>'+esc(col.group)+'</u></div>'+
+        '<div class="ccolbody">'+cellInner(idx, ri, ci, row.cells[ci])+'</div></div>';
+    }).join('');
+    return '<div class="crow">'+
+      '<div class="cseg"><a class="seglink" href="#/i/'+idx+'/g/'+ri+'">'+
+        '<span>'+esc(row.seg)+'</span>'+
+        '<div class="cstat">'+nCol+'/'+i.cols.length+' 环节 · '+nSub+' 细分场景</div>'+
+        coverDots(i, row)+'<i class="cgo">客群蓝图 →</i></a></div>'+
+      '<div class="clane">'+cols+'</div></div>';
+  }).join('');
+  return '<div class="matrixscroll compact"><div class="clist">'+rows+'</div></div>';
+}
+
+/* --- 对齐视图：统一表头全矩阵（保留，便于跨客群对齐比较） --- */
+function fullMatrix(idx, i){
+  if(!i.matrix.length) return '<div class="cempty">该行业源表暂无数据，待补充。</div>';
+  var nc = i.cols.length;
+  var bands = i.groups.map(function(g){
+    var c = gc(g.name);
+    return '<div class="gband" style="grid-column:span '+g.cols.length+';background:'+c.bg+'">'+
+      '<span style="color:'+c.c+'">'+esc(g.name)+'</span>'+
+      '<span class="gtick" style="background:'+c.c+'"></span></div>';
+  }).join('');
+  var heads = i.cols.map(function(col){
+    var c = gc(col.group);
+    var sub = col.key !== col.proc ? '<u style="color:'+c.c+'">'+esc(col.group)+'</u>' : '';
+    return '<div class="colhead" style="background:'+c.bg+'"><b>'+esc(col.proc)+'</b>'+sub+'</div>';
+  }).join('');
+  var rows = i.matrix.map(function(row,ri){
+    var cnt = countSubs(row);
+    var cells = row.cells.map(function(cell,ci){
+      if(!cell) return '<div class="cell void"></div>';
+      return '<div class="cell">'+cellInner(idx, ri, ci, cell)+'</div>';
+    }).join('');
+    return '<div class="mrow">'+
+      '<div class="segcell"><a class="seglink" href="#/i/'+idx+'/g/'+ri+'">'+
+        '<span>'+esc(row.seg)+'</span><small>'+cnt+' 个细分场景</small>'+
+        '<i class="seggo">客群蓝图 →</i></a></div>'+ cells +'</div>';
+  }).join('');
+  return '<div class="matrixscroll"><div class="matrix" style="--lh:152px;--nc:'+nc+'">'+
+    '<div class="mhead">'+
+      '<div class="mh-row"><div class="mh-corner">客群 \\ 核心环节</div>'+bands+'</div>'+
+      '<div class="mh-row"><div class="mh-corner"></div>'+heads+'</div>'+
+    '</div>'+ rows +'</div></div>';
+}
+
+function renderIndustry(){
+  var idx = state.ind, i = IND[idx];
+  var compact = (MVIEW === 'compact');
+  var crumb = compact
+    ? '每个客群只渲染其真实覆盖的核心环节 · 左侧色点 = 该客群的环节覆盖情况 · 点场景内的细分进入详情，点客群名进入客群蓝图'
+    : '统一表头的完整矩阵，便于跨客群对齐比较 · 灰色空格表示该客群无此环节 · 宽表可横向滚动';
+
+  app.innerHTML =
+   '<div class="subbar"><div class="wrap">'+
+     '<a class="back" href="#/">← 返回行业总览</a>'+
+     '<span class="crumb">'+crumb+'</span>'+
+   '</div></div>'+
+   '<div class="wrap">'+ industryHead(i) +
+     '<div class="subbar-in" style="display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;padding:0 0 16px">'+
+       (compact ? colsBar(i) : '<span></span>') + viewBar(idx,i) +
+     '</div>'+
+     stBar(i) +
+     (compact ? compactList(idx,i) : fullMatrix(idx,i)) +
+     legend() +
+   '</div>';
+}
+
+/* ---------------- L1.5 客群蓝图：场景大框架 + 细分场景材料 ---------------- */
+function segStat(row){
+  var nScene=0, nSub=0, pset={}, nCol=0;
+  row.cells.forEach(function(cell){
+    if(!cell) return;
+    nCol++;
+    cell.forEach(function(sc){
+      nScene++;
+      sc.subs.forEach(function(s){
+        nSub++;
+        s.prods.forEach(function(pr){ if(pr.pid) pset[pr.pid]=1; });
+      });
+    });
+  });
+  return {nCol:nCol, nScene:nScene, nSub:nSub, nProd:Object.keys(pset).length};
+}
+
+function renderSeg(){
+  var idx = state.ind, i = IND[idx], g = state.seg, row = i.matrix[g];
+  var st = segStat(row), segName = row.seg;
+
+  /* --- 上：场景大框架（每列一个核心环节，列内 场景 → 细分场景） --- */
+  var laneParts = [];
+  row.cells.forEach(function(cell,ci){
+    if(!cell) return;
+    var col = i.cols[ci], c = gc(col.group);
+    var scenes = cell.map(function(scn,si){
+      var subs = scn.subs.map(function(s,xi){
+        if(!s.x) return '';
+        return '<button class="bsub st-'+(s.st||'normal')+'" type="button" data-jump="m-'+ci+'-'+si+'-'+xi+'" '+
+          'title="'+esc(ST[s.st||'normal'].label)+'">'+
+          '<span class="dot"></span>'+esc(s.x)+'</button>';
+      }).join('');
+      return '<div class="bscene"><div class="bsname"><span>'+esc(scn.name)+'</span>'+
+        '<u>'+scn.subs.length+'</u></div><div class="bsubs">'+subs+'</div></div>';
+    }).join('');
+    laneParts.push(
+      '<div class="bcol" style="--cbg:'+c.bg+';--cc:'+c.c+'">'+
+        '<div class="bcolhead"><b>'+esc(col.proc)+'</b><u>'+esc(col.group)+'</u></div>'+
+        '<div class="bscenes">'+scenes+'</div></div>');
+  });
+  var laneHtml = laneParts.map(function(h,k){ return (k?'<div class="bjoint"></div>':'')+h; }).join('');
+
+  /* --- 下：细分场景材料（方案介绍 + 关联产品名） --- */
+  var mats = row.cells.map(function(cell,ci){
+    if(!cell) return '';
+    var col = i.cols[ci], c = gc(col.group);
+    var scenes = cell.map(function(scn,si){
+      var cards = scn.subs.map(function(s,xi){
+        if(!s.x) return '';
+        var path = segName+' / '+col.proc+' / '+scn.name+' / '+s.x;
+        return '<article class="matcard" id="m-'+ci+'-'+si+'-'+xi+'">'+
+          '<div class="mchead"><h5>'+esc(s.x)+'</h5>'+
+            '<a class="mclink" href="#/i/'+idx+'/s/'+g+'/'+ci+'/'+si+'/'+xi+'">在矩阵中查看 →</a></div>'+
+          '<div class="mcpath">'+esc(col.group)+' · '+esc(col.proc)+' › '+esc(scn.name)+'</div>'+
+          '<div style="margin:0 0 12px">'+stPill(s.st)+'</div>'+
+          planBlock(s, path)+
+          '<div class="mcprods"><span class="mcl">关联产品</span>'+
+            '<div class="chips">'+prodChips(s, 'i/'+idx+'/g/'+g)+'</div></div>'+
+          '</article>';
+      }).join('');
+      return '<div class="matscene"><div class="msname">'+esc(scn.name)+'</div>'+
+        '<div class="matcards">'+cards+'</div></div>';
+    }).join('');
+    return '<section class="matgrp"><div class="mathead" style="background:'+c.bg+'">'+
+      '<b style="color:'+c.c+'">'+esc(col.proc)+'</b><u>'+esc(col.group)+'</u></div>'+scenes+'</section>';
+  }).filter(Boolean).join('');
+
+  var chips = i.segments.map(function(s,k){
+    return '<a class="segchip'+(k===g?' on':'')+'" href="#/i/'+idx+'/g/'+k+'">'+esc(s)+'</a>';
+  }).join('');
+
+  app.innerHTML =
+   '<div class="subbar"><div class="wrap">'+
+     '<a class="back" href="#/i/'+idx+'">← 返回 '+esc(i.name)+' 矩阵</a>'+
+     '<span class="crumb">客群蓝图 · 上半为场景大框架，点框架里的细分场景可跳到下方对应材料</span>'+
+   '</div></div>'+
+   '<div class="wrap"><div class="seghead">'+
+     '<div><div class="eyebrow">SEGMENT BLUEPRINT</div>'+
+       '<h2>'+esc(segName)+'</h2>'+
+       '<div class="breadcrumb">'+esc(i.name)+' · 客群 '+pad(g+1)+' / '+i.segments.length+'</div></div>'+
+     '<div class="kpis">'+
+       '<div class="kpi"><div class="n">'+st.nCol+'</div><div class="l">核心环节</div></div>'+
+       '<div class="kpi"><div class="n">'+st.nScene+'</div><div class="l">场景</div></div>'+
+       '<div class="kpi"><div class="n">'+st.nSub+'</div><div class="l">细分场景</div></div>'+
+       '<div class="kpi"><div class="n">'+st.nProd+'</div><div class="l">涉及产品</div></div>'+
+     '</div></div>'+
+   '<div class="segchips">'+chips+'</div>'+
+   stBar(i) +
+   '<div class="bsect"><div class="bsect-h"><span>场景大框架</span>'+
+     '<i>'+esc(segName)+' 的 '+st.nCol+' 个核心环节 · '+st.nScene+' 个场景 · '+st.nSub+' 个细分场景</i></div>'+
+     '<div class="blanescroll"><div class="blane">'+laneHtml+'</div></div></div>'+
+   '<div class="bsect"><div class="bsect-h"><span>细分场景材料</span>'+
+     '<i>方案介绍 + 关联产品 · 按核心环节分组</i></div>'+ mats +'</div>'+
+   '</div>';
+}
+
+/* 框架图 → 材料卡：页面内平滑滚动并高亮（不用 scrollIntoView，避免容器滚动被劫持） */
+function jumpTo(id){
+  var el = document.getElementById(id); if(!el) return;
+  var y = el.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop) - 104;
+  window.scrollTo({top:Math.max(0,y), behavior:'smooth'});
+  el.classList.remove('flash'); void el.offsetWidth; el.classList.add('flash');
+}
+
+/* ---------------- 产品库 ---------------- */
+function renderLib(){
+  var biz = {};
+  PROD.forEach(function(p){
+    biz[p.biz] = biz[p.biz] || {};
+    (biz[p.biz][p.family] = biz[p.biz][p.family] || []).push(p);
+  });
+  var html = Object.keys(biz).map(function(b){
+    var fams = biz[b];
+    var inner = Object.keys(fams).map(function(f){
+      return '<div class="famgrp"><div class="famname">'+esc(f)+'</div><div class="pcards">'+
+        fams[f].map(function(p){
+          return '<a class="pcard" href="#/lib/p/'+p.id+'">'+
+            '<h4>'+esc(p.display)+(p.note?' <span>'+esc(p.note)+'</span>':'')+'</h4>'+
+            '<div class="intro">'+esc(p.intro)+'</div>'+
+            '<div class="foot"><span class="tag">'+esc(p.form)+'</span>'+
+            '<span class="cov">覆盖 <b>'+p.industries.length+'</b> 行业 · <b>'+p.nRef+'</b> 处场景引用</span></div>'+
+          '</a>';
+        }).join('')+'</div></div>';
+    }).join('');
+    var n = Object.keys(fams).reduce(function(a,f){ return a+fams[f].length; },0);
+    return '<section class="bizgrp"><div class="bizname"><b>'+esc(b)+'</b><span>'+n+' PRODUCTS</span></div>'+inner+'</section>';
+  }).join('');
+
+  app.innerHTML = '<div class="wrap"><div class="libhead">'+
+    '<div><div class="eyebrow">Product Library</div><h2>RM 产品名录</h2></div>'+
+    '<span class="crumb">按主业归属 / 产品族组织 · 点开产品可查看完整能力与反向场景索引</span>'+
+    '</div>'+html+'</div>';
+}
+
+/* ---------------- 抽屉 ---------------- */
+var BK = {direct:'b-direct', capability:'b-capability', guess:'b-guess', unlisted:'b-unlisted'};
+var BL = {direct:'名录产品', capability:'子能力', guess:'待确认', unlisted:'未收录'};
+
+/* 落地状态：源表底色 → 语义（灰=无落地案例 / 蓝=试点中 / 橙=对应产品暂停新增 / 无底色=已有案例） */
+var ST = {
+  normal:    {label:'已有落地案例', short:'已落地'},
+  none_case: {label:'暂无落地项目案例', short:'无案例'},
+  pilot:     {label:'当前试点中', short:'试点'},
+  paused:    {label:'对应产品暂停新增', short:'暂停新增'}
+};
+function stPill(st, prefix){
+  var k = ST[st] ? st : 'normal';
+  return '<span class="stpill s-'+k+(prefix?' '+prefix:'')+'"><i></i>'+ST[k].label+'</span>';
+}
+function stCounts(i){
+  var c = {normal:0, none_case:0, pilot:0, paused:0};
+  i.matrix.forEach(function(row){
+    row.cells.forEach(function(cell){
+      if(!cell) return;
+      cell.forEach(function(sc){ sc.subs.forEach(function(s){ c[s.st||'normal']++; }); });
+    });
+  });
+  return c;
+}
+function stBar(i){
+  var c = stCounts(i);
+  var order = ['normal','none_case','pilot','paused'].filter(function(k){ return c[k]; });
+  if(!order.length) return '';
+  return '<div class="stbar"><span class="lb">落地状态</span>'+ order.map(function(k){
+    return '<span class="stpill s-'+k+'"><i></i>'+ST[k].label+'<b style="font:10px var(--mono);opacity:.6;margin-left:6px">'+c[k]+'</b></span>';
+  }).join('') +'</div>';
+}
+
+function renderDrawer(){
+  var d = state.drawer, dr = document.getElementById('drawer'), sc = document.getElementById('scrim');
+  if(!d){ dr.classList.remove('on'); sc.classList.remove('on'); return; }
+  dr.innerHTML = (d.type==='sub') ? drawSub(d) : drawProduct(d.pid, d.ctx, d);
+  dr.classList.add('on'); sc.classList.add('on');
+  var b = dr.querySelector('.dbody'); if(b) b.scrollTop = 0;
+}
+
+/* 方案介绍：有则展示原文段落，无则诚实占位（客群蓝图材料卡用） */
+function planBlock(s, pathLabel){
+  if(s.plan){
+    var paras = String(s.plan).split('\n').filter(function(x){ return x.trim(); });
+    return '<div class="plan">'+ paras.map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('') +'</div>';
+  }
+  return '<div class="plan todo">'+
+    '<span class="pbadge">待补充</span>'+
+    '<p>解决方案介绍尚未填写。回填坐标：<b>'+esc(pathLabel)+'</b></p>'+
+    '</div>';
+}
+
+/* 方案档案：政策背景 / 痛点需求 / 解决方案介绍 / 方案形式 / 竞争优势 */
+var FIELDS = [
+  ['policy', '政策背景'],
+  ['pain',   '痛点需求'],
+  ['plan',   '解决方案介绍'],
+  ['form',   '方案形式'],
+  ['adv',    '竞争优势']
+];
+
+function fieldBlock(s, pathLabel){
+  var filled = 0;
+  var rows = FIELDS.map(function(f){
+    var v = s[f[0]] || '';
+    if(v) filled++;
+    var body = v
+      ? String(v).split('\n').filter(function(x){ return x.trim(); })
+          .map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')
+      : '<span class="pbadge">待补充</span><p>该字段尚未填写</p>';
+    return '<div class="frow'+(v?'':' todo')+'"><b>'+f[1]+'</b><div>'+body+'</div></div>';
+  }).join('');
+  return '<div class="fields">'+rows+'</div>'+
+    '<div class="coord">回填坐标<code>'+esc(pathLabel)+'</code>'+
+    '<button type="button" data-copy="'+esc(pathLabel)+'">复制</button></div>';
+}
+
+/* 关联产品：只列产品名，hover 显示场景表原始写法，点击 → 产品库（可返回原场景） */
+function prodChips(s, origin){
+  if(!s.prods.length) return '<div class="snada">该细分场景未登记产品。</div>';
+  return s.prods.map(function(p){
+    if(!p.pid){
+      return '<span class="pchip ghost" title="RM 产品名录暂无该条目：'+esc(p.as)+'">'+
+        esc(p.as)+'<span class="badge b-unlisted">未收录</span></span>';
+    }
+    var P = PMAP[p.pid];
+    var tip = '场景表写法：'+p.as + (p.reason ? ' · '+p.reason : '');
+    /* /b/<来源路径> 把来源写进路由，产品页的返回按钮据此回到原场景/原蓝图 */
+    return '<a class="pchip" href="#/lib/p/'+P.id+(origin?'/b/'+origin:'')+'" title="'+esc(tip)+'">'+
+      esc(P.display)+'<span class="badge '+BK[p.kind]+'">'+BL[p.kind]+'</span><i class="arr">→</i></a>';
+  }).join('');
+}
+
+function drawSub(d){
+  var i = IND[d.ind];
+  var row = i.matrix[d.seg], col = i.cols[d.col], scn = row.cells[d.col][d.sc], s = scn.subs[d.sub];
+  var pathLabel = i.name+' / '+row.seg+' / '+col.proc+' / '+scn.name+' / '+(s.x||scn.name);
+  var origin = 'i/'+d.ind+'/s/'+d.seg+'/'+d.col+'/'+d.sc+'/'+d.sub;
+  var backHref = (state.route==='segment') ? '#/i/'+d.ind+'/g/'+state.seg : '#/i/'+d.ind;
+  var backLabel = (state.route==='segment') ? '← '+row.seg+' 蓝图' : '← '+i.name;
+  var nFill = FIELDS.filter(function(f){ return s[f[0]]; }).length;
+
+  var sib = scn.subs.map(function(x,xi){
+    return (xi===d.sub ? '<b>'+esc(x.x)+'</b>' : '<a href="#/i/'+d.ind+'/s/'+d.seg+'/'+d.col+'/'+d.sc+'/'+xi+'">'+esc(x.x)+'</a>');
+  }).join('<span> · </span>');
+
+  return '<div class="dtop"><div style="min-width:0">'+
+    '<a class="dback" href="'+backHref+'">'+esc(backLabel)+'</a>'+
+    '<div class="breadcrumb"><i>'+esc(row.seg)+'</i> / '+esc(col.group)+' · '+esc(col.proc)+' / <i>'+esc(scn.name)+'</i></div>'+
+    '</div><button class="dclose" data-close="1">✕</button></div>'+
+    '<div class="dbody">'+
+      '<div class="dkicker">细分场景 · '+esc(i.name)+'</div>'+
+      '<h3 class="dtitle">'+esc(s.x || scn.name)+'</h3>'+
+      '<div style="margin-top:12px">'+stPill(s.st)+'</div>'+
+      '<div class="sect"><div class="st"><span>方案档案</span><i>5 个字段 · 已填 '+nFill+'</i></div>'+
+        fieldBlock(s, pathLabel)+'</div>'+
+      '<div class="sect"><div class="st"><span>关联产品</span><i>'+s.prods.length+' 项</i></div>'+
+        '<div class="chips">'+prodChips(s, origin)+'</div>'+
+        '<div class="chint">点产品名跳转到产品库看完整介绍与引用场景，返回时回到本场景</div></div>'+
+      '<div class="sect"><div class="st"><span>同级细分场景</span><i>'+scn.subs.length+'</i></div>'+
+        '<div class="sibling">'+sib+'</div></div>'+
+    '</div>';
+}
+
+function drawProduct(pid, ctx, d){
+  var P = PMAP[pid]; if(!P) return '';
+  var backHref, backLabel;
+  /* 来源写进了路由（#/lib/p/<pid>/b/<origin>）→ 返回按钮回到点进来的那一页 */
+  if(ctx==='from' && d && d.from){
+    backHref = d.from;
+    var seg2 = d.from.replace(/^#\//, '').split('/');   // i / <idx> / s|g / ...
+    var fInd = IND[+seg2[1]];
+    if(seg2[2]==='s' && fInd){
+      var r2 = fInd.matrix[+seg2[3]];
+      var cell2 = r2 && r2.cells[+seg2[4]];
+      var scn2 = cell2 && cell2[+seg2[5]];
+      var sub2 = scn2 && scn2.subs[+seg2[6]];
+      backLabel = '返回场景：' + (sub2 ? (sub2.x || '细分场景') : '细分场景');
+    } else if(seg2[2]==='g' && fInd){
+      backLabel = '返回客群蓝图：' + (fInd.matrix[+seg2[3]] ? fInd.matrix[+seg2[3]].seg : '');
+    } else {
+      backLabel = '返回上一页';
+    }
+  } else if(ctx==='sub' && d && d.from){
+    var f = d.from;
+    backHref = '#/i/'+f.ind+'/s/'+f.seg+'/'+f.col+'/'+f.sc+'/'+f.sub;
+    var fi = IND[f.ind], frow = fi.matrix[f.seg];
+    var fsub = (frow.cells[f.col] && frow.cells[f.col][f.sc]) ? frow.cells[f.col][f.sc].subs[f.sub] : null;
+    backLabel = '返回场景：' + (fsub ? (fsub.x || '细分场景') : '细分场景');
+  } else if(ctx==='seg'){
+    backHref = '#/i/'+state.ind+'/g/'+state.seg;
+    backLabel = '返回客群蓝图';
+  } else if(ctx==='ind' && lastSub){
+    backHref = '#/i/'+lastSub.ind+'/s/'+lastSub.seg+'/'+lastSub.col+'/'+lastSub.sc+'/'+lastSub.sub;
+    backLabel = '返回场景';
+  } else { backHref = '#/lib'; backLabel = '返回产品库'; }
+
+  var refs = [];
+  IND.forEach(function(i,ii){
+    i.matrix.forEach(function(row,ri){
+      row.cells.forEach(function(cell,ci){
+        if(!cell) return;
+        cell.forEach(function(scn,si){
+          scn.subs.forEach(function(s,xi){
+            s.prods.forEach(function(p){
+              if(p.pid===pid) refs.push({ii:ii,seg:ri,col:ci,sc:si,sub:xi,ind:i.name,segN:row.seg,
+                colN:i.cols[ci].group+' · '+i.cols[ci].proc, scN:scn.name, x:s.x, st:s.st||'normal'});
+            });
+          });
+        });
+      });
+    });
+  });
+  var refHtml = refs.length ? refs.map(function(r){
+    return '<a class="refitem st-'+(r.st||'normal')+'" href="#/i/'+r.ii+'/s/'+r.seg+'/'+r.col+'/'+r.sc+'/'+r.sub+'">'+
+      '<div class="rg">'+esc(r.ind)+' · '+esc(r.segN)+' · '+esc(r.colN)+'</div>'+
+      '<div class="rt">'+esc(r.scN)+' › '+esc(r.x)+'</div></a>';
+  }).join('') : '<div class="snada">暂无场景引用该产品。</div>';
+
+  return '<div class="dtop"><div style="min-width:0">'+
+    '<a class="dback" href="'+backHref+'">← '+backLabel+'</a>'+
+    '<div class="breadcrumb">'+esc(P.biz)+' / '+esc(P.family)+'</div>'+
+    '</div><button class="dclose" data-close="1">✕</button></div>'+
+    '<div class="dbody pd">'+
+      '<div class="dkicker">'+pad(PROD.indexOf(P)+1)+' / '+PROD.length+'</div>'+
+      '<h3 class="pdname">'+esc(P.display)+'</h3>'+
+      (P.note?'<div class="pdnote">'+esc(P.note)+'</div>':'')+
+      '<dl class="kv">'+
+        '<dt>产品形态</dt><dd>'+esc(P.form)+'</dd>'+
+        '<dt>主业归属</dt><dd>'+esc(P.biz)+'</dd>'+
+        '<dt>产品族</dt><dd>'+esc(P.family)+'</dd>'+
+      '</dl>'+
+      '<p class="lead">'+esc(P.intro)+'</p>'+
+      (P.funcs.length?'<div class="sect"><div class="st">核心功能</div><ul>'+
+        P.funcs.map(function(f){return '<li>'+esc(f)+'</li>';}).join('')+'</ul></div>':'')+
+      (P.usecases.length?'<div class="sect"><div class="st">应用场景</div><ul>'+
+        P.usecases.map(function(f){return '<li>'+esc(f)+'</li>';}).join('')+'</ul></div>':'')+
+      '<div class="sect"><div class="st"><span>被这些场景引用</span><i>'+refs.length+' 处</i></div>'+
+        '<div class="reflist">'+refHtml+'</div></div>'+
+    '</div>';
+}
+
+/* ---------------- 检索索引 ---------------- */
+var IDX = [];
+IND.forEach(function(i,ii){
+  IDX.push({t:'行业', k:i.name, s:i.segments.length+' 类客群 · '+i.nSub+' 个细分场景', h:'#/i/'+ii});
+  i.matrix.forEach(function(row,ri){
+    var nSubSeg = row.cells.reduce(function(a,c){
+      return a + (c ? c.reduce(function(b,sc){ return b+sc.subs.length; },0) : 0); },0);
+    IDX.push({t:'客群', k:row.seg, s:i.name+' · '+nSubSeg+' 个细分场景 · 客群蓝图', h:'#/i/'+ii+'/g/'+ri});
+    row.cells.forEach(function(cell,ci){
+      if(!cell) return;
+      cell.forEach(function(scn,si){
+        scn.subs.forEach(function(s,xi){
+          if(s.x) IDX.push({t:'场景', k:s.x,
+            s:i.name+' · '+row.seg+' · '+i.cols[ci].proc+' · '+scn.name,
+            h:'#/i/'+ii+'/s/'+ri+'/'+ci+'/'+si+'/'+xi});
+        });
+      });
+    });
+  });
+});
+PROD.forEach(function(p){
+  IDX.push({t:'产品', k:p.display, s:p.biz+' / '+p.family+' · '+p.intro.slice(0,44), h:'#/lib/p/'+p.id});
+});
+
+function doSearch(q){
+  q = (q||'').trim();
+  if(!q){ document.getElementById('sresults').innerHTML=''; return; }
+  var hits = IDX.filter(function(x){ return x.k.indexOf(q)>=0 || x.s.indexOf(q)>=0; }).slice(0,50);
+  var groups = {'行业':[], '客群':[], '场景':[], '产品':[]};
+  hits.forEach(function(x){ (groups[x.t]||(groups[x.t]=[])).push(x); });
+  var html='', any=false;
+  Object.keys(groups).forEach(function(t){
+    var g = groups[t]; if(!g.length) return; any=true;
+    html += '<div class="sgroup"><div class="sgt">'+t+' · '+g.length+'</div>'+
+      g.map(function(x){ return '<a class="sitem" data-shut="1" href="'+x.h+'">'+
+        '<div class="st1">'+hl(x.k,q)+'</div><div class="st2">'+hl(x.s,q)+'</div></a>'; }).join('')+'</div>';
+  });
+  if(!any) html = '<div class="snada">没有匹配「'+esc(q)+'」的条目。</div>';
+  document.getElementById('sresults').innerHTML = html;
+}
+function hl(s,q){
+  if(!q) return esc(s);
+  return esc(s).replace(new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),'g'), '<mark>$&</mark>');
+}
+
+/* ---------------- 渲染调度 ---------------- */
+function render(){
+  parseHash();
+  var tab = state.route==='lib' ? 'lib' : 'home';
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function(t){
+    t.classList.toggle('on', t.dataset.route===tab); });
+  if(state.route==='lib') renderLib();
+  else if(state.route==='segment') renderSeg();
+  else if(state.route==='industry') renderIndustry();
+  else renderHome();
+  renderDrawer();
+  document.getElementById('footmeta').textContent =
+    IND.length+' 行业 / '+PROD.length+' 产品 / '+IDX.length+' 条可检索';
+  window.scrollTo(0,0);
+}
+window.addEventListener('hashchange', render);
+
+document.addEventListener('click', function(e){
+  /* 框架图里的细分场景：跳到下方对应材料卡 */
+  var jmp = e.target.closest ? e.target.closest('[data-jump]') : null;
+  if(jmp){ e.preventDefault(); jumpTo(jmp.getAttribute('data-jump')); return; }
+
+  /* 复制回填坐标 */
+  var cp = e.target.closest ? e.target.closest('[data-copy]') : null;
+  if(cp){
+    e.preventDefault();
+    var txt = cp.getAttribute('data-copy');
+    var done = function(ok){
+      var old = cp.textContent;
+      cp.textContent = ok ? '已复制' : '复制失败';
+      setTimeout(function(){ cp.textContent = old; }, 1400);
+    };
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(function(){ done(true); }, function(){ done(false); });
+    } else {
+      try{
+        var ta = document.createElement('textarea');
+        ta.value = txt; ta.style.position='fixed'; ta.style.opacity='0';
+        document.body.appendChild(ta); ta.select();
+        done(document.execCommand('copy')); document.body.removeChild(ta);
+      }catch(err){ done(false); }
+    }
+    return;
+  }
+
+  /* 行业页的「紧凑 / 对齐」视图切换（不改变路由，存 localStorage） */
+  var vb = e.target.closest ? e.target.closest('[data-view]') : null;
+  if(vb){ e.preventDefault(); setView(vb.getAttribute('data-view')); return; }
+
+  /* 顶栏导航：点击后改写 hash 触发 hashchange → 重新渲染。
+     hash 原本就没变（不会触发 hashchange）时，手动回到顶部。 */
+  var nav = e.target.closest ? e.target.closest('.tab') : null;
+  if(nav){
+    var route = nav.getAttribute('data-route');
+    var target = (route==='lib') ? '#/lib' : '#/';
+    if((location.hash||'')===target){
+      e.preventDefault();
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+    return;
+  }
+  if(e.target.closest('[data-close]') || e.target.closest('#scrim')){
+    if(state.drawer && state.drawer.type==='product' && lastSub && state.drawer.ctx==='ind' && e.target.closest('#scrim')){
+      location.hash = '#/i/'+lastSub.ind+'/s/'+lastSub.seg+'/'+lastSub.col+'/'+lastSub.sc+'/'+lastSub.sub;
+    } else {
+      location.hash = defaultHash();
+    }
+  }
+  if(e.target.closest('[data-shut]')) closeSearch();
+});
+
+function openSearch(){ document.getElementById('smodal').classList.add('on');
+  setTimeout(function(){ var el=document.getElementById('q2'); el.focus(); el.select(); },90); }
+function closeSearch(){ document.getElementById('smodal').classList.remove('on'); }
+document.getElementById('q').addEventListener('focus', openSearch);
+document.getElementById('q2').addEventListener('input', function(){ doSearch(this.value); });
+document.getElementById('q2').addEventListener('keydown', function(e){ if(e.key==='Enter') doSearch(this.value); });
+document.addEventListener('keydown', function(e){
+  if((e.metaKey||e.ctrlKey) && e.key && e.key.toLowerCase()==='k'){ e.preventDefault(); openSearch(); }
+  if(e.key==='Escape'){
+    if(document.getElementById('smodal').classList.contains('on')) closeSearch();
+    else if(state.drawer) location.hash = defaultHash();
+  }
+});
+
+render();
+})();
+</script>
+</body>
+</html>
